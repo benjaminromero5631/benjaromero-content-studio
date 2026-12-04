@@ -542,3 +542,11 @@
 .ctv-idea-panel-actions button{padding:4px 8px;background:#2a2b25;border:1px solid #3a3b33;color:#88897e;font-size:9px;cursor:pointer;font-family:var(--mono)}
 .ctv-idea-panel-actions button:hover{color:var(--lime);border-color:var(--lime)}
 .ctv-idea-panel-hr{border:none;border-top:1px solid #2e2f28;margin:2px 0}
+
+/* Mode tabs Instagram / LinkedIn */
+.ctv-mode-tabs{display:flex;gap:6px;padding:8px 0 4px}
+.ctv-mode-tab{padding:5px 14px;background:transparent;border:1px solid #3a3b33;color:#88897e;font:9px var(--mono);letter-spacing:.8px;text-transform:uppercase;cursor:pointer}
+.ctv-mode-tab:hover{color:var(--lime);border-color:var(--lime)}
+.ctv-mode-active{background:#1e1f18;color:var(--lime);border-color:var(--lime)}
+/* LinkedIn sent idea node */
+.ctv-node-linkedin .ctv-circle{border-color:#0077b5!important;box-shadow:0 0 0 2px #003350}

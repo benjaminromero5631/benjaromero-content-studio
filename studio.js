@@ -342,7 +342,11 @@ function ctNewId(){return'ct'+Date.now()+Math.random().toString(36).slice(2,6)}
 function ctFind(id,ct){for(const p of ct.pillars){if(p.id===id)return{item:p,type:'pillar'};for(const s of p.subpillars){if(s.id===id)return{item:s,type:'sub',pillar:p};for(const a of s.angles){if(a.id===id)return{item:a,type:'angle',sub:s,pillar:p};for(const i of a.ideas){if(i.id===id)return{item:i,type:'idea',angle:a,sub:s,pillar:p}}}}}}
 function contentTreeView(){
   const ct=userData.contentTree;if(!ct||!ct.pillars)return '';
+  if(!ct._mode)ct._mode='instagram';
+  const mode=ct._mode;
+  const visiblePillars=mode==='linkedin'?ct.pillars.filter(p=>p.id!=='deporte'):ct.pillars;
   if(!ct._sel){const op=ct.pillars.find(p=>p.open);ct._sel=op?{pillarId:op.id,...(()=>{const os=op.subpillars?.find(s=>s.angles?.some(a=>a.open));const oa=os?.angles?.find(a=>a.open);return{...(os?{subId:os.id}:{}),...(oa?{angleId:oa.id}:{})}})()}:{}}
+  if(mode==='linkedin'&&ct._sel?.pillarId==='deporte')ct._sel={};
   const sel=ct._sel||{};
   const selPillar=ct.pillars.find(p=>p.id===sel.pillarId);
   const selSub=selPillar?.subpillars?.find(s=>s.id===sel.subId);
@@ -354,10 +358,10 @@ function contentTreeView(){
   function node(id,label,fill,sel,cls,icon,extra){return `<div class="ctv-node ${cls}" data-ctv-id="${esc(id)}" ${extra||''}><div class="ctv-circle ctv-fill-${fill}${sel?' ctv-selected':''}">${icon?`<span class="ctv-icon">${icon}</span>`:''}</div><div class="ctv-label">${esc(label)}</div></div>`}
   const levels=[];
   levels.push(`<div class="ctv-level ctv-level-root">${node('root','@benjaromerozl','full',false,'ctv-node-root','')}</div>`);
-  levels.push(`<div class="ctv-level ctv-level-pillars">${ct.pillars.map(p=>node(p.id,p.name,aggFill(p.subpillars.flatMap(s=>s.angles.flatMap(a=>a.ideas))),sel.pillarId===p.id,'ctv-node-pillar',ICONS[p.id]||'',`data-pillar="${esc(p.id)}"`)).join('')}</div>`);
+  levels.push(`<div class="ctv-level ctv-level-pillars">${visiblePillars.map(p=>node(p.id,p.name,aggFill(p.subpillars.flatMap(s=>s.angles.flatMap(a=>a.ideas))),sel.pillarId===p.id,'ctv-node-pillar',ICONS[p.id]||'',`data-pillar="${esc(p.id)}"`)).join('')}</div>`);
   if(selPillar)levels.push(`<div class="ctv-level ctv-level-subs">${selPillar.subpillars.map(s=>node(s.id,s.name,aggFill(s.angles.flatMap(a=>a.ideas)),sel.subId===s.id,'ctv-node-sub','',`data-sub="${esc(s.id)}" data-pillar="${esc(selPillar.id)}"`)).join('')}</div>`);
   if(selSub)levels.push(`<div class="ctv-level ctv-level-angles">${selSub.angles.map(a=>node(a.id,a.name,aggFill(a.ideas),sel.angleId===a.id,'ctv-node-angle','',`data-angle="${esc(a.id)}" data-sub="${esc(selSub.id)}"`)).join('')}</div>`);
-  if(selAngle)levels.push(`<div class="ctv-level ctv-level-ideas">${selAngle.ideas.map(i=>node(i.id,(i.text||''),ideaFill(i),sel.ideaId===i.id,'ctv-node-idea'+(i.guionizando?' ctv-node-guionizando':''),i.guionizando?'✎':'',`data-idea="${esc(i.id)}" data-angle="${esc(selAngle.id)}"`)).join('')}</div>`);
+  if(selAngle)levels.push(`<div class="ctv-level ctv-level-ideas">${selAngle.ideas.map(i=>node(i.id,(i.text||''),ideaFill(i),sel.ideaId===i.id,'ctv-node-idea'+(i.guionizando?' ctv-node-guionizando':'')+(i.linkedinSent?' ctv-node-linkedin':''),i.guionizando?'✎':i.linkedinSent?'in':'',`data-idea="${esc(i.id)}" data-angle="${esc(selAngle.id)}"`)).join('')}</div>`);
   let panel='';
   if(selAngle&&!selIdea){panel=`<div class="ctv-panel"><div class="ctv-panel-title">${esc(selAngle.name)} <small style="font-weight:400;color:#88897e">(${selAngle.ideas.length} ideas)</small></div><div class="ctv-panel-actions"><button class="ct-rename-angle" data-angle="${esc(selAngle.id)}">✏ Renombrar</button><button class="ct-move-angle" data-dir="up" data-angle="${esc(selAngle.id)}" data-sub="${esc(selSub.id)}">↑</button><button class="ct-move-angle" data-dir="down" data-angle="${esc(selAngle.id)}" data-sub="${esc(selSub.id)}">↓</button><button class="ct-del-angle" data-angle="${esc(selAngle.id)}" data-sub="${esc(selSub.id)}">× Borrar</button></div><div class="ctv-panel-add"><input class="ct-add-idea-input" placeholder="Nueva idea…" data-angle="${esc(selAngle.id)}"><button class="ct-add-idea-btn" data-angle="${esc(selAngle.id)}">+</button><textarea class="ct-paste-box" data-angle="${esc(selAngle.id)}" placeholder="Pegar varias ideas (una por línea)…"></textarea></div></div>`}
   else if(selSub&&!selIdea){panel=`<div class="ctv-panel"><div class="ctv-panel-title">${esc(selSub.name)}</div><div class="ctv-panel-actions"><button class="ct-rename-sub" data-sub="${esc(selSub.id)}">✏ Renombrar</button><button class="ct-add-angle" data-sub="${esc(selSub.id)}" data-pillar="${esc(selPillar.id)}">+ Ángulo</button><button class="ct-del-sub" data-sub="${esc(selSub.id)}" data-pillar="${esc(selPillar.id)}">× Borrar</button></div></div>`}
@@ -366,14 +370,22 @@ function contentTreeView(){
   const totAngles=ct.pillars.reduce((n,p)=>n+p.subpillars.reduce((m,s)=>m+s.angles.length,0),0);
   const totIdeas=ct.pillars.reduce((n,p)=>n+p.subpillars.reduce((m,s)=>m+s.angles.reduce((k,a)=>k+a.ideas.length,0),0),0);
   const legend=`<div class="ctv-legend"><span><i class="ctv-lc ctv-fill-empty"></i>Pendiente</span><span><i class="ctv-lc ctv-fill-half"></i>Grabada/parcial</span><span><i class="ctv-lc ctv-fill-full"></i>Publicada</span><span><i class="ctv-lc ctv-fill-empty ctv-selected"></i>Seleccionado</span></div>`;
-  return `<div class="ctv-wrap"><div class="ctv-header"><h2>Estructura de contenido <small>(${totAngles} ángulos · ${totIdeas} ideas)</small></h2><small class="ct-weekly">Distribución: <b>3 piezas IA+Negocios</b> · <b>2 Deporte+Proceso</b></small><button class="ctv-sort-btn" id="ctvSortBtn" title="Volver al orden automático">↺ Restablecer</button>${legend}</div>${undoBar}${panel}<div class="ctv-tree" id="ctvTree"><svg class="ctv-svg" id="ctvSvg" aria-hidden="true"></svg><div class="ctv-levels" id="ctvLevels">${levels.join('')}</div></div></div>`;
+  const modeTabs=`<div class="ctv-mode-tabs"><button class="ctv-mode-tab${mode==='instagram'?' ctv-mode-active':''}" id="ctvModeIg">Instagram</button><button class="ctv-mode-tab${mode==='linkedin'?' ctv-mode-active':''}" id="ctvModeLi">LinkedIn</button></div>`;
+  const weekly=mode==='linkedin'?`<small class="ct-weekly">Modo LinkedIn: <b>IA · Negocios · Proceso</b></small>`:`<small class="ct-weekly">Distribución: <b>3 piezas IA+Negocios</b> · <b>2 Deporte+Proceso</b></small>`;
+  return `<div class="ctv-wrap"><div class="ctv-header"><h2>Estructura de contenido <small>(${totAngles} ángulos · ${totIdeas} ideas)</small></h2>${weekly}<button class="ctv-sort-btn" id="ctvSortBtn" title="Volver al orden automático">↺ Restablecer</button>${legend}</div>${modeTabs}${undoBar}${panel}<div class="ctv-tree" id="ctvTree"><svg class="ctv-svg" id="ctvSvg" aria-hidden="true"></svg><div class="ctv-levels" id="ctvLevels">${levels.join('')}</div></div></div>`;
 }
 function showIdeaPanel(idea,angle,sub,pillar,ct){
   document.getElementById('ctvIdeaPanel')?.remove();
   const sl=idea.status||'pendiente';
+  const mode=ct._mode||'instagram';
+  const isLi=mode==='linkedin';
   const pnl=document.createElement('div');
   pnl.id='ctvIdeaPanel';pnl.className='ctv-idea-panel';
-  pnl.innerHTML=`<button class="ctv-idea-panel-close" id="cipClose">×</button><div class="ctv-idea-panel-title">${esc(idea.text)}</div><div class="ctv-idea-panel-actions"><span class="ctv-state-badge ctv-state-${sl}">${esc(sl)}</span><button id="cip-state">Cambiar estado</button>${idea.sentToHooks?'<span class="ct-hooks-badge">Ya en hooks</span>':`<button id="cip-hooks">→ Hooks</button>`}<button id="cip-up">↑</button><button id="cip-dn">↓</button><button id="cip-del">× Borrar</button></div><hr class="ctv-idea-panel-hr"><label class="ctv-guion-mlabel">Hook<input id="cip-hook" class="ctv-guion-minput" type="text" placeholder="El hook de este video..." value="${esc(idea.hook||'')}"></label><label class="ctv-guion-mlabel">Notas de guion<textarea id="cip-notes" class="ctv-guion-mtextarea" rows="5" placeholder="Estructura, referencias, escenas...">${esc(idea.notes||'')}</textarea></label><button class="button button-lime" id="cip-guion">${idea.guionizando?'✎ Reenviar a Guionización':'✎ Enviar a Guionización'}</button>`;
+  const actionBtns=isLi?'':`<span class="ctv-state-badge ctv-state-${sl}">${esc(sl)}</span><button id="cip-state">Cambiar estado</button>${idea.sentToHooks?'<span class="ct-hooks-badge">Ya en hooks</span>':`<button id="cip-hooks">→ Hooks</button>`}`;
+  const notesLabel=isLi?'Notas / contexto':'Notas de guion';
+  const notesPH=isLi?'Contexto, referencias, datos...':'Estructura, referencias, escenas...';
+  const mainBtn=isLi?`<button class="button button-lime" id="cip-li">${idea.linkedinSent?'in Reenviar a LinkedIn':'in Copiar prompt para Claude'}</button>`:`<button class="button button-lime" id="cip-guion">${idea.guionizando?'✎ Reenviar a Guionización':'✎ Enviar a Guionización'}</button>`;
+  pnl.innerHTML=`<button class="ctv-idea-panel-close" id="cipClose">×</button><div class="ctv-idea-panel-title">${esc(idea.text)}</div><div class="ctv-idea-panel-actions">${actionBtns}<button id="cip-up">↑</button><button id="cip-dn">↓</button><button id="cip-del">× Borrar</button></div><hr class="ctv-idea-panel-hr"><label class="ctv-guion-mlabel">Hook<input id="cip-hook" class="ctv-guion-minput" type="text" placeholder="El hook de este video..." value="${esc(idea.hook||'')}"></label><label class="ctv-guion-mlabel">${notesLabel}<textarea id="cip-notes" class="ctv-guion-mtextarea" rows="5" placeholder="${notesPH}">${esc(idea.notes||'')}</textarea></label>${mainBtn}`;
   document.body.appendChild(pnl);
   document.getElementById('cipClose')?.addEventListener('click',()=>{delete ct._sel.ideaId;save();renderView()});
   document.getElementById('cip-state')?.addEventListener('click',()=>{if(!cloudCanEdit){requestEdit();return}const s=['pendiente','grabada','publicada'];idea.status=s[(s.indexOf(idea.status||'pendiente')+1)%3];save();renderView()});
@@ -382,6 +394,18 @@ function showIdeaPanel(idea,angle,sub,pillar,ct){
   document.getElementById('cip-dn')?.addEventListener('click',()=>{if(!cloudCanEdit){requestEdit();return}const arr=angle.ideas,idx=arr.findIndex(i=>i.id===idea.id);if(idx<arr.length-1){[arr[idx],arr[idx+1]]=[arr[idx+1],arr[idx]];save();renderView()}});
   document.getElementById('cip-del')?.addEventListener('click',()=>{if(!cloudCanEdit){requestEdit();return}const idx=angle.ideas.findIndex(i=>i.id===idea.id);ctUndoStack.push({type:'idea',item:angle.ideas[idx],parent:angle,idx});angle.ideas.splice(idx,1);ct._sel={pillarId:ct._sel?.pillarId,subId:ct._sel?.subId,angleId:ct._sel?.angleId};save();renderView()});
   document.getElementById('cip-guion')?.addEventListener('click',()=>{if(!cloudCanEdit){requestEdit();return}const hook=document.getElementById('cip-hook')?.value.trim()||'';const notes=document.getElementById('cip-notes')?.value.trim()||'';idea.hook=hook;idea.notes=notes;idea.guionizando=true;userData.scripts.unshift({id:`Sct-${Date.now()}-${idea.id}`,title:idea.text,hook,body:notes,outline:'',cta:'',pillar:CT_PILLAR_MAP[pillar.id]||'business',format:'B-roll + voz en off',angle:`${angle.name} · ${sub.name} · ${pillar.name}`,productionStatus:'guionizando',fromContentTree:true,treeIdeaId:idea.id});save();renderView();notify('Enviado a Guionización ✓')});
+  document.getElementById('cip-li')?.addEventListener('click',()=>{
+    const hook=document.getElementById('cip-hook')?.value.trim()||'';
+    const notes=document.getElementById('cip-notes')?.value.trim()||'';
+    idea.hook=hook;idea.notes=notes;
+    const pilarName=pillar.name||pillar.id;
+    const prompt=`Escribe un post de LinkedIn para @benjaromerozl con estas características:\n\nVOZ: 60% reflexivo, 40% directo. Informal, humano, sin tono gurú ni frases motivacionales vacías. Primera persona, desde la experiencia real.\n\nPILAR: ${pilarName}\nÁNGULO: ${idea.text}\nHOOK: ${hook}\nCONTEXTO / NOTAS: ${notes}\n\nFORMATO:\n- Primera línea: gancho que corta (máx 12 palabras, sin signos de exclamación)\n- Desarrollo: 3-5 párrafos cortos, cada uno con una sola idea\n- Cierre: reflexión o pregunta real, no retórica\n- Sin emojis en exceso (máximo 1-2 si aportan)\n- Sin inventar métricas, clientes, resultados ni precios\n\nEntrega solo el post, sin explicaciones.`;
+    navigator.clipboard.writeText(prompt).then(()=>{
+      idea.linkedinSent=true;save();renderView();
+      const btn=document.getElementById('cip-li');
+      if(btn){const orig=btn.textContent;btn.textContent='¡Copiado!';btn.disabled=true;setTimeout(()=>{btn.textContent=orig;btn.disabled=false},2000)}
+    }).catch(()=>notify('Error al copiar al portapapeles'));
+  });
 }
 function showGuionizarPanel(idea,angle,sub,pillar){
   document.getElementById('ctvGuionPanel')?.remove();
@@ -424,6 +448,8 @@ function wireContentTree(){
   $$('.ct-rename-pillar').forEach(b=>b.onclick=()=>{const p=ct.pillars.find(x=>x.id===b.dataset.pillar);if(!p)return;const name=prompt('Nombre del pilar:',p.name);if(name?.trim()){p.name=name.trim();save();renderView()}});
   $$('.ct-del-pillar').forEach(b=>b.onclick=()=>{if(!cloudCanEdit){requestEdit();return}if(!confirm('¿Eliminar este pilar y todo su contenido?'))return;const idx=ct.pillars.findIndex(p=>p.id===b.dataset.pillar);if(idx<0)return;ct.pillars.splice(idx,1);ct._sel={};save();renderView()});
   $('#ctUndoBtn')?.addEventListener('click',()=>{const op=ctUndoStack.pop();if(!op)return;if(op.type==='idea')op.parent.ideas.splice(op.idx,0,op.item);else if(op.type==='angle')op.parent.angles.splice(op.idx,0,op.item);else if(op.type==='sub')op.parent.subpillars.splice(op.idx,0,op.item);save();renderView()});
+  $('#ctvModeIg')?.addEventListener('click',()=>{if(ct._mode==='instagram')return;ct._mode='instagram';ct._sel={};delete ct._positions;save();renderView()});
+  $('#ctvModeLi')?.addEventListener('click',()=>{if(ct._mode==='linkedin')return;ct._mode='linkedin';ct._sel={};delete ct._positions;save();renderView()});
   requestAnimationFrame(drawTreeLines);
   maybeInitTreeDrag();
   setTimeout(initTreeCanvas,0);
