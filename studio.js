@@ -341,48 +341,77 @@ function ctNewId(){return'ct'+Date.now()+Math.random().toString(36).slice(2,6)}
 function ctFind(id,ct){for(const p of ct.pillars){if(p.id===id)return{item:p,type:'pillar'};for(const s of p.subpillars){if(s.id===id)return{item:s,type:'sub',pillar:p};for(const a of s.angles){if(a.id===id)return{item:a,type:'angle',sub:s,pillar:p};for(const i of a.ideas){if(i.id===id)return{item:i,type:'idea',angle:a,sub:s,pillar:p}}}}}}
 function contentTreeView(){
   const ct=userData.contentTree;if(!ct||!ct.pillars)return '';
-  function ideaHtml(idea,aid,sid,pid){
-    const sl=idea.status||'pendiente';
-    return `<div class="ct-idea" data-id="${esc(idea.id)}"><span class="ct-idea-text">${esc(idea.text)}</span><span class="ct-idea-actions"><button class="ct-state ct-state-${esc(sl)}" data-idea="${esc(idea.id)}">${esc(sl)}</button>${idea.sentToHooks?'<span class="ct-hooks-badge">en hooks</span>':`<button class="ct-to-hooks" data-idea="${esc(idea.id)}">→ hooks</button>`}<button class="ct-idea-move" data-dir="up" data-idea="${esc(idea.id)}" data-angle="${esc(aid)}">↑</button><button class="ct-idea-move" data-dir="down" data-idea="${esc(idea.id)}" data-angle="${esc(aid)}">↓</button><button class="ct-del-idea" data-idea="${esc(idea.id)}" data-angle="${esc(aid)}">×</button></span></div>`;
-  }
-  function angleHtml(angle,sid,pid){
-    const res=angle.reserved?'<span class="ct-reserved">EN RESERVA</span>':'';
-    const ideasHtml=angle.open?`<div class="ct-ideas">${angle.ideas.map(i=>ideaHtml(i,angle.id,sid,pid)).join('')}<div class="ct-add-idea-row"><input class="ct-add-idea-input" placeholder="Nueva idea…" data-angle="${esc(angle.id)}"><button class="ct-add-idea-btn" data-angle="${esc(angle.id)}">+</button></div><textarea class="ct-paste-box" data-angle="${esc(angle.id)}" placeholder="Pegar varias ideas (una por línea)…" rows="2"></textarea></div>`:'';
-    return `<div class="ct-angle"><div class="ct-angle-bar"><button class="ct-angle-toggle" data-angle="${esc(angle.id)}">${angle.open?'▾':'▸'} ${esc(angle.name)}</button>${res}<span class="ct-row-actions"><button class="ct-rename-angle" data-angle="${esc(angle.id)}">✏</button><button class="ct-move-angle" data-dir="up" data-angle="${esc(angle.id)}" data-sub="${esc(sid)}">↑</button><button class="ct-move-angle" data-dir="down" data-angle="${esc(angle.id)}" data-sub="${esc(sid)}">↓</button><button class="ct-del-angle" data-angle="${esc(angle.id)}" data-sub="${esc(sid)}">×</button></span><small class="ct-idea-count">${angle.ideas.length} ideas</small></div>${ideasHtml}</div>`;
-  }
-  function subHtml(sub,pid){
-    return `<div class="ct-sub"><div class="ct-sub-bar"><span>${esc(sub.name)}</span><span class="ct-row-actions"><button class="ct-rename-sub" data-sub="${esc(sub.id)}">✏</button><button class="ct-add-angle" data-sub="${esc(sub.id)}" data-pillar="${esc(pid)}">+ ángulo</button><button class="ct-del-sub" data-sub="${esc(sub.id)}" data-pillar="${esc(pid)}">×</button></span></div><div class="ct-angles">${sub.angles.map(a=>angleHtml(a,sub.id,pid)).join('')}</div></div>`;
-  }
-  function pillarHtml(p){
-    const feat=p.featured?'ct-pillar-featured':'';
-    const body=p.open?`<div class="ct-pillar-body">${p.subpillars.map(s=>subHtml(s,p.id)).join('')}<button class="ct-add-sub" data-pillar="${esc(p.id)}">+ subpilar</button></div>`:'';
-    return `<div class="ct-pillar ${feat}"><div class="ct-pillar-bar"><button class="ct-pillar-toggle" data-pillar="${esc(p.id)}">${p.open?'▾':'▸'} <b>${esc(p.name)}</b></button><span class="ct-row-actions"><button class="ct-rename-pillar" data-pillar="${esc(p.id)}">✏</button><button class="ct-del-pillar" data-pillar="${esc(p.id)}">×</button></span></div>${body}</div>`;
-  }
+  if(!ct._sel){const op=ct.pillars.find(p=>p.open);ct._sel=op?{pillarId:op.id,...(()=>{const os=op.subpillars?.find(s=>s.angles?.some(a=>a.open));const oa=os?.angles?.find(a=>a.open);return{...(os?{subId:os.id}:{}),...(oa?{angleId:oa.id}:{})}})()}:{}}
+  const sel=ct._sel||{};
+  const selPillar=ct.pillars.find(p=>p.id===sel.pillarId);
+  const selSub=selPillar?.subpillars?.find(s=>s.id===sel.subId);
+  const selAngle=selSub?.angles?.find(a=>a.id===sel.angleId);
+  const selIdea=selAngle?.ideas?.find(i=>i.id===sel.ideaId);
+  function ideaFill(i){return{publicada:'full',grabada:'half'}[i.status||'pendiente']||'empty'}
+  function aggFill(ideas){if(!ideas?.length)return 'empty';const pub=ideas.filter(i=>i.status==='publicada').length;return pub===ideas.length?'full':(pub>0||ideas.some(i=>i.status==='grabada'))?'half':'empty'}
+  const ICONS={business:'◈',personal:'◉',performance:'◎',unclassified:'○'};
+  function node(id,label,fill,sel,cls,icon,extra){return `<div class="ctv-node ${cls}" data-ctv-id="${esc(id)}" ${extra||''}><div class="ctv-circle ctv-fill-${fill}${sel?' ctv-selected':''}">${icon?`<span class="ctv-icon">${icon}</span>`:''}</div><div class="ctv-label">${esc(label)}</div></div>`}
+  const levels=[];
+  levels.push(`<div class="ctv-level ctv-level-root">${node('root','@benjaromerozl','full',false,'ctv-node-root','')}</div>`);
+  levels.push(`<div class="ctv-level ctv-level-pillars">${ct.pillars.map(p=>node(p.id,p.name,aggFill(p.subpillars.flatMap(s=>s.angles.flatMap(a=>a.ideas))),sel.pillarId===p.id,'ctv-node-pillar',ICONS[p.id]||'',`data-pillar="${esc(p.id)}"`)).join('')}</div>`);
+  if(selPillar)levels.push(`<div class="ctv-level ctv-level-subs">${selPillar.subpillars.map(s=>node(s.id,s.name,aggFill(s.angles.flatMap(a=>a.ideas)),sel.subId===s.id,'ctv-node-sub','',`data-sub="${esc(s.id)}" data-pillar="${esc(selPillar.id)}"`)).join('')}</div>`);
+  if(selSub)levels.push(`<div class="ctv-level ctv-level-angles">${selSub.angles.map(a=>node(a.id,a.name,aggFill(a.ideas),sel.angleId===a.id,'ctv-node-angle','',`data-angle="${esc(a.id)}" data-sub="${esc(selSub.id)}"`)).join('')}</div>`);
+  if(selAngle)levels.push(`<div class="ctv-level ctv-level-ideas">${selAngle.ideas.map(i=>node(i.id,(i.text||'').slice(0,55),ideaFill(i),sel.ideaId===i.id,'ctv-node-idea','',`data-idea="${esc(i.id)}" data-angle="${esc(selAngle.id)}"`)).join('')}</div>`);
+  let panel='';
+  if(selIdea){const sl=selIdea.status||'pendiente';panel=`<div class="ctv-panel"><div class="ctv-panel-title">${esc(selIdea.text)}</div><div class="ctv-panel-actions"><span class="ctv-state-badge ctv-state-${sl}">${esc(sl)}</span><button class="ct-state" data-idea="${esc(selIdea.id)}">Cambiar estado</button>${selIdea.sentToHooks?'<span class="ct-hooks-badge">Ya en hooks</span>':`<button class="ct-to-hooks" data-idea="${esc(selIdea.id)}">→ Hooks</button>`}<button class="ct-idea-move" data-dir="up" data-idea="${esc(selIdea.id)}" data-angle="${esc(selAngle.id)}">↑</button><button class="ct-idea-move" data-dir="down" data-idea="${esc(selIdea.id)}" data-angle="${esc(selAngle.id)}">↓</button><button class="ct-del-idea" data-idea="${esc(selIdea.id)}" data-angle="${esc(selAngle.id)}">× Borrar</button></div></div>`}
+  else if(selAngle){panel=`<div class="ctv-panel"><div class="ctv-panel-title">${esc(selAngle.name)} <small style="font-weight:400;color:#88897e">(${selAngle.ideas.length} ideas)</small></div><div class="ctv-panel-actions"><button class="ct-rename-angle" data-angle="${esc(selAngle.id)}">✏ Renombrar</button><button class="ct-move-angle" data-dir="up" data-angle="${esc(selAngle.id)}" data-sub="${esc(selSub.id)}">↑</button><button class="ct-move-angle" data-dir="down" data-angle="${esc(selAngle.id)}" data-sub="${esc(selSub.id)}">↓</button><button class="ct-del-angle" data-angle="${esc(selAngle.id)}" data-sub="${esc(selSub.id)}">× Borrar</button></div><div class="ctv-panel-add"><input class="ct-add-idea-input" placeholder="Nueva idea…" data-angle="${esc(selAngle.id)}"><button class="ct-add-idea-btn" data-angle="${esc(selAngle.id)}">+</button><textarea class="ct-paste-box" data-angle="${esc(selAngle.id)}" placeholder="Pegar varias ideas (una por línea)…"></textarea></div></div>`}
+  else if(selSub){panel=`<div class="ctv-panel"><div class="ctv-panel-title">${esc(selSub.name)}</div><div class="ctv-panel-actions"><button class="ct-rename-sub" data-sub="${esc(selSub.id)}">✏ Renombrar</button><button class="ct-add-angle" data-sub="${esc(selSub.id)}" data-pillar="${esc(selPillar.id)}">+ Ángulo</button><button class="ct-del-sub" data-sub="${esc(selSub.id)}" data-pillar="${esc(selPillar.id)}">× Borrar</button></div></div>`}
+  else if(selPillar){panel=`<div class="ctv-panel"><div class="ctv-panel-title">${esc(selPillar.name)}</div><div class="ctv-panel-actions"><button class="ct-rename-pillar" data-pillar="${esc(selPillar.id)}">✏ Renombrar</button><button class="ct-add-sub" data-pillar="${esc(selPillar.id)}">+ Grupo</button><button class="ct-del-pillar" data-pillar="${esc(selPillar.id)}">× Borrar</button></div></div>`}
   const undoBar=ctUndoStack.length?`<div class="ct-undo-bar">Elemento eliminado. <button id="ctUndoBtn">Deshacer</button></div>`:'';
   const totAngles=ct.pillars.reduce((n,p)=>n+p.subpillars.reduce((m,s)=>m+s.angles.length,0),0);
   const totIdeas=ct.pillars.reduce((n,p)=>n+p.subpillars.reduce((m,s)=>m+s.angles.reduce((k,a)=>k+a.ideas.length,0),0),0);
-  return `<div class="ct-wrap"><div class="ct-header"><h2>Estructura de contenido <small>(${totAngles} ángulos · ${totIdeas} ideas)</small></h2><small class="ct-weekly">Distribución semanal: <b>3 piezas IA + Negocios</b> · <b>2 piezas Deporte + Proceso/vida</b></small></div>${undoBar}<div class="ct-pillars">${ct.pillars.map(pillarHtml).join('')}</div></div>`;
+  const legend=`<div class="ctv-legend"><span><i class="ctv-lc ctv-fill-empty"></i>Pendiente</span><span><i class="ctv-lc ctv-fill-half"></i>Grabada/parcial</span><span><i class="ctv-lc ctv-fill-full"></i>Publicada</span><span><i class="ctv-lc ctv-fill-empty ctv-selected"></i>Seleccionado</span></div>`;
+  return `<div class="ctv-wrap"><div class="ctv-header"><h2>Estructura de contenido <small>(${totAngles} ángulos · ${totIdeas} ideas)</small></h2><small class="ct-weekly">Distribución: <b>3 piezas IA+Negocios</b> · <b>2 Deporte+Proceso</b></small>${legend}</div>${undoBar}${panel}<div class="ctv-tree" id="ctvTree"><svg class="ctv-svg" id="ctvSvg" aria-hidden="true"></svg><div class="ctv-levels" id="ctvLevels">${levels.join('')}</div></div></div>`;
 }
 function wireContentTree(){
   const ct=userData.contentTree;if(!ct)return;
-  $$('.ct-pillar-toggle').forEach(b=>b.onclick=()=>{const p=ct.pillars.find(x=>x.id===b.dataset.pillar);if(p){p.open=!p.open;save();renderView()}});
-  $$('.ct-angle-toggle').forEach(b=>b.onclick=()=>{const r=ctFind(b.dataset.angle,ct);if(r&&r.type==='angle'){r.item.open=!r.item.open;save();renderView()}});
+  if(!ct._sel)ct._sel={};
+  function setSel(s){ct._sel=s;save();renderView()}
+  $$('.ctv-node-pillar').forEach(n=>n.onclick=()=>{const pid=n.dataset.pillar;setSel(ct._sel?.pillarId===pid?{}:{pillarId:pid})});
+  $$('.ctv-node-sub').forEach(n=>n.onclick=()=>{const sid=n.dataset.sub,pid=n.dataset.pillar;setSel(ct._sel?.subId===sid?{pillarId:pid}:{pillarId:pid,subId:sid})});
+  $$('.ctv-node-angle').forEach(n=>n.onclick=()=>{const aid=n.dataset.angle,sid=n.dataset.sub,pid=ct._sel?.pillarId;setSel(ct._sel?.angleId===aid?{pillarId:pid,subId:sid}:{pillarId:pid,subId:sid,angleId:aid})});
+  $$('.ctv-node-idea').forEach(n=>n.onclick=()=>{const iid=n.dataset.idea,{pillarId,subId,angleId}=ct._sel||{};setSel(ct._sel?.ideaId===iid?{pillarId,subId,angleId}:{pillarId,subId,angleId,ideaId:iid})});
   $$('.ct-state').forEach(b=>b.onclick=()=>{if(!cloudCanEdit){requestEdit();return}const r=ctFind(b.dataset.idea,ct);if(!r)return;const s=['pendiente','grabada','publicada'];r.item.status=s[(s.indexOf(r.item.status||'pendiente')+1)%3];save();renderView()});
   $$('.ct-to-hooks').forEach(b=>b.onclick=()=>{if(!cloudCanEdit){requestEdit();return}const r=ctFind(b.dataset.idea,ct);if(!r||r.item.sentToHooks)return;userData.hooks.unshift({id:`ctidea-${Date.now()}`,pillar:CT_PILLAR_MAP[r.pillar.id]||'business',format:'B-roll + voz en off',hook:r.item.text,angle:`Ángulo: ${r.angle.name} · ${r.sub.name} · ${r.pillar.name}`,framework:'Árbol de contenido',status:'new',createdAt:new Date().toISOString()});r.item.sentToHooks=true;save();renderView();notify('Idea enviada a Hooks.')});
-  $$('.ct-del-idea').forEach(b=>b.onclick=()=>{if(!cloudCanEdit){requestEdit();return}const r=ctFind(b.dataset.idea,ct);if(!r)return;const idx=r.angle.ideas.findIndex(i=>i.id===b.dataset.idea);ctUndoStack.push({type:'idea',item:r.angle.ideas[idx],parent:r.angle,idx});r.angle.ideas.splice(idx,1);save();renderView()});
-  $('#ctUndoBtn')?.addEventListener('click',()=>{const op=ctUndoStack.pop();if(!op)return;if(op.type==='idea')op.parent.ideas.splice(op.idx,0,op.item);else if(op.type==='angle')op.parent.angles.splice(op.idx,0,op.item);else if(op.type==='sub')op.parent.subpillars.splice(op.idx,0,op.item);save();renderView()});
+  $$('.ct-del-idea').forEach(b=>b.onclick=()=>{if(!cloudCanEdit){requestEdit();return}const r=ctFind(b.dataset.idea,ct);if(!r)return;const idx=r.angle.ideas.findIndex(i=>i.id===b.dataset.idea);ctUndoStack.push({type:'idea',item:r.angle.ideas[idx],parent:r.angle,idx});r.angle.ideas.splice(idx,1);ct._sel={pillarId:ct._sel?.pillarId,subId:ct._sel?.subId,angleId:ct._sel?.angleId};save();renderView()});
   $$('.ct-idea-move').forEach(b=>b.onclick=()=>{if(!cloudCanEdit){requestEdit();return}const r=ctFind(b.dataset.idea,ct);if(!r)return;const arr=r.angle.ideas,idx=arr.findIndex(i=>i.id===b.dataset.idea),to=b.dataset.dir==='up'?idx-1:idx+1;if(to<0||to>=arr.length)return;[arr[idx],arr[to]]=[arr[to],arr[idx]];save();renderView()});
   $$('.ct-add-idea-btn').forEach(b=>b.onclick=()=>{if(!cloudCanEdit){requestEdit();return}const input=document.querySelector(`.ct-add-idea-input[data-angle="${CSS.escape(b.dataset.angle)}"]`),text=input?.value.trim();if(!text)return;const r=ctFind(b.dataset.angle,ct);if(!r)return;r.item.ideas.push({id:ctNewId(),text,status:'pendiente',sentToHooks:false});input.value='';save();renderView()});
   $$('.ct-paste-box').forEach(el=>el.addEventListener('blur',()=>{const lines=el.value.split('\n').map(l=>l.trim()).filter(Boolean);if(!lines.length)return;const r=ctFind(el.dataset.angle,ct);if(!r)return;for(const text of lines)r.item.ideas.push({id:ctNewId(),text,status:'pendiente',sentToHooks:false});save();renderView()}));
   $$('.ct-rename-angle').forEach(b=>b.onclick=()=>{const r=ctFind(b.dataset.angle,ct);if(!r)return;const name=prompt('Nombre del ángulo:',r.item.name);if(name?.trim()){r.item.name=name.trim();save();renderView()}});
   $$('.ct-move-angle').forEach(b=>b.onclick=()=>{const sub=ctFind(b.dataset.sub,ct);if(!sub)return;const arr=sub.item.angles,idx=arr.findIndex(a=>a.id===b.dataset.angle),to=b.dataset.dir==='up'?idx-1:idx+1;if(to<0||to>=arr.length)return;[arr[idx],arr[to]]=[arr[to],arr[idx]];save();renderView()});
-  $$('.ct-del-angle').forEach(b=>b.onclick=()=>{if(!cloudCanEdit){requestEdit();return}const sub=ctFind(b.dataset.sub,ct);if(!sub)return;const idx=sub.item.angles.findIndex(a=>a.id===b.dataset.angle);if(idx<0)return;ctUndoStack.push({type:'angle',item:sub.item.angles[idx],parent:sub.item,idx});sub.item.angles.splice(idx,1);save();renderView()});
+  $$('.ct-del-angle').forEach(b=>b.onclick=()=>{if(!cloudCanEdit){requestEdit();return}const sub=ctFind(b.dataset.sub,ct);if(!sub)return;const idx=sub.item.angles.findIndex(a=>a.id===b.dataset.angle);if(idx<0)return;ctUndoStack.push({type:'angle',item:sub.item.angles[idx],parent:sub.item,idx});sub.item.angles.splice(idx,1);ct._sel={pillarId:ct._sel?.pillarId,subId:ct._sel?.subId};save();renderView()});
   $$('.ct-rename-sub').forEach(b=>b.onclick=()=>{const r=ctFind(b.dataset.sub,ct);if(!r)return;const name=prompt('Nombre del subpilar:',r.item.name);if(name?.trim()){r.item.name=name.trim();save();renderView()}});
   $$('.ct-add-angle').forEach(b=>b.onclick=()=>{const r=ctFind(b.dataset.sub,ct);if(!r)return;const name=prompt('Nombre del nuevo ángulo:');if(!name?.trim())return;r.item.angles.push({id:ctNewId(),name:name.trim(),reserved:false,open:false,ideas:[]});save();renderView()});
-  $$('.ct-del-sub').forEach(b=>b.onclick=()=>{if(!cloudCanEdit){requestEdit();return}const r=ctFind(b.dataset.pillar,ct);if(!r)return;const arr=r.item.subpillars,idx=arr.findIndex(s=>s.id===b.dataset.sub);if(idx<0)return;ctUndoStack.push({type:'sub',item:arr[idx],parent:r.item,idx});arr.splice(idx,1);save();renderView()});
+  $$('.ct-del-sub').forEach(b=>b.onclick=()=>{if(!cloudCanEdit){requestEdit();return}const r=ctFind(b.dataset.pillar,ct);if(!r)return;const arr=r.item.subpillars,idx=arr.findIndex(s=>s.id===b.dataset.sub);if(idx<0)return;ctUndoStack.push({type:'sub',item:arr[idx],parent:r.item,idx});arr.splice(idx,1);ct._sel={pillarId:ct._sel?.pillarId};save();renderView()});
   $$('.ct-add-sub').forEach(b=>b.onclick=()=>{const r=ctFind(b.dataset.pillar,ct);if(!r)return;const name=prompt('Nombre del nuevo subpilar:');if(!name?.trim())return;r.item.subpillars.push({id:ctNewId(),name:name.trim(),angles:[]});save();renderView()});
   $$('.ct-rename-pillar').forEach(b=>b.onclick=()=>{const p=ct.pillars.find(x=>x.id===b.dataset.pillar);if(!p)return;const name=prompt('Nombre del pilar:',p.name);if(name?.trim()){p.name=name.trim();save();renderView()}});
-  $$('.ct-del-pillar').forEach(b=>b.onclick=()=>{if(!cloudCanEdit){requestEdit();return}if(!confirm('¿Eliminar este pilar y todo su contenido?'))return;const idx=ct.pillars.findIndex(p=>p.id===b.dataset.pillar);if(idx<0)return;ct.pillars.splice(idx,1);save();renderView()});
+  $$('.ct-del-pillar').forEach(b=>b.onclick=()=>{if(!cloudCanEdit){requestEdit();return}if(!confirm('¿Eliminar este pilar y todo su contenido?'))return;const idx=ct.pillars.findIndex(p=>p.id===b.dataset.pillar);if(idx<0)return;ct.pillars.splice(idx,1);ct._sel={};save();renderView()});
+  $('#ctUndoBtn')?.addEventListener('click',()=>{const op=ctUndoStack.pop();if(!op)return;if(op.type==='idea')op.parent.ideas.splice(op.idx,0,op.item);else if(op.type==='angle')op.parent.angles.splice(op.idx,0,op.item);else if(op.type==='sub')op.parent.subpillars.splice(op.idx,0,op.item);save();renderView()});
+  requestAnimationFrame(drawTreeLines);
+}
+function drawTreeLines(){
+  const svg=document.getElementById('ctvSvg'),tree=document.getElementById('ctvTree');
+  if(!svg||!tree)return;
+  const tr=tree.getBoundingClientRect();if(!tr.width)return;
+  svg.setAttribute('width',tr.width);svg.setAttribute('height',tr.height);svg.setAttribute('viewBox',`0 0 ${tr.width} ${tr.height}`);
+  function center(id){const el=document.querySelector(`[data-ctv-id="${CSS.escape(id)}"] .ctv-circle`);if(!el)return null;const r=el.getBoundingClientRect();return{x:r.left+r.width/2-tr.left,y:r.top+r.height/2-tr.top}}
+  const lines=[];
+  function line(a,b){if(a&&b)lines.push(`<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" stroke="#3a3b33" stroke-width="1.5" stroke-linecap="round"/>`)}
+  const rc=center('root');
+  document.querySelectorAll('.ctv-node-pillar').forEach(n=>line(rc,center(n.dataset.pillar)));
+  const ct=userData.contentTree,sel=ct._sel||{};
+  const sp=ct.pillars.find(p=>p.id===sel.pillarId);
+  if(sp){const pc=center(sp.id);document.querySelectorAll('.ctv-node-sub').forEach(n=>line(pc,center(n.dataset.sub)));
+    const ss=sp.subpillars.find(s=>s.id===sel.subId);
+    if(ss){const sc=center(ss.id);document.querySelectorAll('.ctv-node-angle').forEach(n=>line(sc,center(n.dataset.angle)));
+      const sa=ss.angles.find(a=>a.id===sel.angleId);
+      if(sa){const ac=center(sa.id);document.querySelectorAll('.ctv-node-idea').forEach(n=>line(ac,center(n.dataset.idea)))}}}
+  svg.innerHTML=lines.join('');
 }
 
 /* ── LinkedIn ── */
@@ -500,72 +529,42 @@ function weeklySummaryView(){
 function linkedinView(){
   if(!cloudCanEdit)return `<section class="view-panel li-panel"><p class="empty-state">Habilita la edición para acceder al sistema LinkedIn.</p></section>`;
   if(!linkedinData)return `<section class="view-panel li-panel"><p class="empty-state">Cargando datos de LinkedIn…</p></section>`;
+  const allNews=linkedinData.hermesNews||[];
+  const showAll=linkedinData._showAllNews;
+  const visNews=showAll?allNews:allNews.slice(0,5);
+  const newsHtml=`<div class="li-section li-hermes-top"><h3>Noticias Hermes <span class="li-section-count">(${allNews.length})</span></h3>${visNews.length?visNews.map(n=>`<div class="li-news-item${n.usedInPost?' li-news-used':''}" data-hn-id="${esc(n.id)}"><div class="li-news-row" data-toggle="${esc(n.id)}"><span class="li-news-title">${esc(n.title)}</span>${n.tag?`<span class="li-source-tag">${esc(n.tag)}</span>`:''}<span class="li-news-date">${(n.receivedAt||'').slice(0,10)}</span>${n.usedInPost?'<span class="li-used-badge">usada</span>':''}</div><div class="li-news-body" id="hnb-${esc(n.id)}" style="display:none">${n.summary?`<p class="li-news-summary">${esc(n.summary)}</p>`:''}<a class="li-news-link" href="${esc(n.link)}" target="_blank" rel="noopener">Ver fuente →</a><div class="li-news-actions">${!n.usedInPost?`<button class="li-news-mark-used" data-hn-id="${esc(n.id)}">Marcar usada</button>`:''}<button class="li-news-delete" data-hn-id="${esc(n.id)}">× Borrar</button></div></div></div>`).join(''):'<p class="empty-state">Sin noticias de Hermes.</p>'}${allNews.length>5?`<button class="li-news-toggle-all" id="liNewsToggleAll">${showAll?'Ver menos ↑':`Ver todas (${allNews.length}) ↓`}</button>`:''}</div>`;
   const tabs=['generado','elegido','descartado','publicado'];
   const tabLabels={generado:'Generados',elegido:'Elegidos',descartado:'Descartados',publicado:'Publicados'};
   const counts={};for(const t of tabs)counts[t]=(linkedinData.posts||[]).filter(p=>p.status===t).length;
   const tabsHtml=tabs.map(t=>`<button class="li-tab${linkedinTab===t?' selected':''}" data-li-tab="${esc(t)}">${tabLabels[t]} (${counts[t]})</button>`).join('');
   const posts=(linkedinData.posts||[]).filter(p=>p.status===linkedinTab).sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
   const postsHtml=posts.length?posts.map(p=>{
-    const badge=p.inventado?'<span class="li-inv-badge">⚠ INVENTADO — revisar antes de publicar</span>':'';
-    const pubDate=p.publishedAt?`<small class="li-pub-date">Publicado ${p.publishedAt.slice(0,10)}</small>`:'';
-    const srcTag=p.source&&p.source!=='exclusivo'?`<span class="li-source-tag">${esc(p.source)}</span>`:'';
-    return `<article class="li-post${p.inventado?' li-inventado':''}"><div class="li-post-head"><span class="li-tag">${esc(p.tag||'')}</span>${srcTag}${badge}${pubDate}</div><pre class="li-post-text" data-li-id="${esc(p.id)}">${esc(p.text)}</pre><div class="li-post-actions">${linkedinTab!=='publicado'?`<button class="li-edit" data-li-id="${esc(p.id)}">Editar</button>`:''}${linkedinTab==='generado'?`<button class="li-move" data-li-id="${esc(p.id)}" data-status="elegido">Elegir</button>`:''}${linkedinTab==='elegido'?`<button class="li-move" data-li-id="${esc(p.id)}" data-status="generado">↩ Generados</button><button class="li-publish" data-li-id="${esc(p.id)}">Marcar publicado</button>`:''}${linkedinTab!=='descartado'&&linkedinTab!=='publicado'?`<button class="li-move li-discard" data-li-id="${esc(p.id)}" data-status="descartado">Descartar</button>`:''}${linkedinTab==='descartado'?`<button class="li-move" data-li-id="${esc(p.id)}" data-status="generado">Restaurar</button>`:''}${linkedinTab!=='publicado'?`<button class="li-copy" data-li-id="${esc(p.id)}">Copiar</button>`:''}<button class="li-delete" data-li-id="${esc(p.id)}">×</button></div></article>`;
+    const preview=esc((p.text||'').split('\n').find(l=>l.trim())||p.text||'').slice(0,90);
+    const pubDate=p.publishedAt?`<small class="li-pub-date">${p.publishedAt.slice(0,10)}</small>`:'';
+    return `<article class="li-post${p.inventado?' li-inventado':''}" data-li-id="${esc(p.id)}"><div class="li-post-row" data-toggle="${esc(p.id)}"><span class="li-post-preview">${preview}</span><span class="li-tag">${esc(p.tag||'')}</span>${p.inventado?'<span class="li-inv-badge-sm">⚠ INVENTADO</span>':''}${pubDate}<button class="li-copy li-copy-row" data-li-id="${esc(p.id)}" title="Copiar">⎘</button></div><div class="li-post-body" id="lpb-${esc(p.id)}" style="display:none">${p.inventado?'<div class="li-inv-badge">⚠ INVENTADO — revisar antes de publicar</div>':''}<pre class="li-post-text" data-li-id="${esc(p.id)}">${esc(p.text)}</pre><div class="li-post-actions">${linkedinTab!=='publicado'?`<button class="li-edit" data-li-id="${esc(p.id)}">Editar</button>`:''}${linkedinTab==='generado'?`<button class="li-move" data-li-id="${esc(p.id)}" data-status="elegido">Elegir</button>`:''}${linkedinTab==='elegido'?`<button class="li-move" data-li-id="${esc(p.id)}" data-status="generado">↩ Generados</button><button class="li-publish" data-li-id="${esc(p.id)}">Marcar publicado</button>`:''}${linkedinTab!=='descartado'&&linkedinTab!=='publicado'?`<button class="li-move li-discard" data-li-id="${esc(p.id)}" data-status="descartado">Descartar</button>`:''}${linkedinTab==='descartado'?`<button class="li-move" data-li-id="${esc(p.id)}" data-status="generado">Restaurar</button>`:''}${linkedinTab!=='publicado'?`<button class="li-copy" data-li-id="${esc(p.id)}">Copiar</button>`:''}<button class="li-delete" data-li-id="${esc(p.id)}">×</button></div></div></article>`;
   }).join(''):`<p class="empty-state">No hay posts en ${linkedinTab}.</p>`;
   const pending=linkedinData.pendingFromVideos||[];
-  const pendingHtml=pending.length?`<div class="li-section"><h3>Posts por escribir <span class="li-section-count">(de videos grabados)</span></h3><div class="li-pending-list">${pending.map(p=>`<div class="li-pending-item"><div><span class="li-tag">${esc(p.pillar)}</span> <b>${esc((p.hook||'').slice(0,100))}</b></div><button class="li-dismiss-pending" data-pend-id="${esc(p.id)}">Descartar</button></div>`).join('')}</div></div>`:'' ;
-  const news=(linkedinData.hermesNews||[]).slice(0,15);
-  const newsHtml=`<div class="li-section"><h3>Noticias Hermes</h3>${news.length?news.map(n=>`<div class="li-news-item${n.usedInPost?' li-news-used':''}"><div class="li-news-info"><a href="${esc(n.link)}" target="_blank" rel="noopener">${esc(n.title)}</a>${n.tag?`<span class="li-source-tag">${esc(n.tag)}</span>`:''}</div>${n.usedInPost?'<span class="li-used-badge">usada</span>':''}<small>${(n.receivedAt||'').slice(0,10)}</small></div>`).join(''):'<p class="empty-state">Sin noticias de Hermes.</p>'}</div>`;
+  const pendingHtml=pending.length?`<div class="li-section"><h3>Posts por escribir <span class="li-section-count">(de videos grabados)</span></h3><div class="li-pending-list">${pending.map(p=>`<div class="li-pending-item"><div><span class="li-tag">${esc(p.pillar)}</span> <b>${esc((p.hook||'').slice(0,100))}</b></div><button class="li-dismiss-pending" data-pend-id="${esc(p.id)}">Descartar</button></div>`).join('')}</div></div>`:'';
   const analysis=linkedinData.analysis||[];
   const analysisHtml=`<div class="li-section"><h3>Análisis de posts</h3>${analysis.slice(0,8).map(a=>`<div class="li-analysis-item"><small>${esc(a.publishedAt||'')}</small><b>${esc((a.postText||'').slice(0,80))}</b><p>${esc(a.learnings||'')}</p></div>`).join('')||'<p class="empty-state">Registra aprendizajes de tus posts publicados.</p>'}<div class="li-analysis-add"><input id="liAnalysisDate" type="date"><input id="liAnalysisPost" placeholder="Resumen del post"><input id="liAnalysisLearning" placeholder="Aprendizaje"><button id="liSaveAnalysis">Guardar</button></div></div>`;
-  return `<section class="view-panel li-panel"><div class="li-header"><h2>LinkedIn</h2><button class="button button-lime" id="liAddPost">+ Nuevo post</button></div><div class="li-tabs">${tabsHtml}</div><div class="li-posts">${postsHtml}</div>${pendingHtml}${newsHtml}${analysisHtml}</section>`;
+  return `<section class="view-panel li-panel"><div class="li-header"><h2>LinkedIn</h2><button class="button button-lime" id="liAddPost">+ Nuevo post</button></div>${newsHtml}<div class="li-tabs">${tabsHtml}</div><div class="li-posts">${postsHtml}</div>${pendingHtml}${analysisHtml}</section>`;
 }
 
 function wireLinkedIn(){
   if(!linkedinData)return;
+  $$('.li-news-row').forEach(el=>el.onclick=(e)=>{if(e.target.tagName==='BUTTON'||e.target.tagName==='A')return;const body=document.getElementById(`hnb-${el.dataset.toggle}`);if(body)body.style.display=body.style.display==='none'?'block':'none'});
+  $$('.li-post-row').forEach(el=>el.onclick=(e)=>{if(e.target.tagName==='BUTTON')return;const body=document.getElementById(`lpb-${el.dataset.toggle}`);if(body)body.style.display=body.style.display==='none'?'block':'none'});
+  $('#liNewsToggleAll')?.addEventListener('click',()=>{linkedinData._showAllNews=!linkedinData._showAllNews;renderView()});
+  $$('.li-news-mark-used').forEach(b=>b.onclick=()=>{const n=linkedinData.hermesNews?.find(x=>x.id===b.dataset.hnId);if(!n)return;n.usedInPost=true;saveLinkedIn();renderView()});
+  $$('.li-news-delete').forEach(b=>b.onclick=()=>{if(!confirm('¿Eliminar esta noticia?'))return;linkedinData.hermesNews=linkedinData.hermesNews.filter(x=>x.id!==b.dataset.hnId);saveLinkedIn();renderView()});
   $$('.li-tab').forEach(b=>b.onclick=()=>{linkedinTab=b.dataset.liTab;renderView()});
-  $$('.li-copy').forEach(b=>b.onclick=()=>{
-    const p=linkedinData?.posts?.find(x=>x.id===b.dataset.liId);if(!p)return;
-    if(p.inventado&&!confirm('⚠ Este post está marcado como INVENTADO. ¿Confirmás que lo revisaste?'))return;
-    const copy=txt=>{navigator.clipboard?.writeText(txt).then(()=>notify('Texto copiado.')).catch(()=>{const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();notify('Texto copiado.')})};
-    copy(p.text);
-  });
-  $$('.li-move').forEach(b=>b.onclick=()=>{
-    const p=linkedinData?.posts?.find(x=>x.id===b.dataset.liId);if(!p)return;
-    p.status=b.dataset.status;saveLinkedIn();renderView();
-  });
-  $$('.li-publish').forEach(b=>b.onclick=()=>{
-    const p=linkedinData?.posts?.find(x=>x.id===b.dataset.liId);if(!p)return;
-    if(p.inventado&&!confirm('⚠ Este post está marcado como INVENTADO. ¿Confirmás que lo revisaste?'))return;
-    p.status='publicado';p.publishedAt=new Date().toISOString();saveLinkedIn();renderView();notify('Post marcado como publicado.');
-  });
-  $$('.li-edit').forEach(b=>b.onclick=()=>{
-    const p=linkedinData?.posts?.find(x=>x.id===b.dataset.liId);if(!p)return;
-    const pre=document.querySelector(`.li-post-text[data-li-id="${CSS.escape(p.id)}"]`);if(!pre)return;
-    const ta=document.createElement('textarea');ta.className='li-edit-area';ta.value=p.text;ta.rows=10;
-    pre.replaceWith(ta);ta.focus();
-    const done=()=>{p.text=ta.value;const np=document.createElement('pre');np.className='li-post-text';np.dataset.liId=p.id;np.textContent=p.text;ta.replaceWith(np);saveLinkedIn();notify('Post guardado.')};
-    ta.addEventListener('blur',done);
-  });
-  $$('.li-delete').forEach(b=>b.onclick=()=>{
-    if(!confirm('¿Eliminar este post?'))return;
-    linkedinData.posts=linkedinData.posts.filter(x=>x.id!==b.dataset.liId);saveLinkedIn();renderView();
-  });
-  $('#liAddPost')?.addEventListener('click',()=>{
-    const text=prompt('Texto del nuevo post:');if(!text?.trim())return;
-    const tag=prompt('Etiqueta (IA / Negocios / Proceso):','');
-    linkedinData.posts.unshift({id:liNewId(),text:text.trim(),tag:tag||'',summary:'',source:'exclusivo',inventado:false,status:'generado',createdAt:new Date().toISOString(),publishedAt:null});
-    saveLinkedIn();renderView();notify('Post agregado.');
-  });
-  $$('.li-dismiss-pending').forEach(b=>b.onclick=()=>{
-    linkedinData.pendingFromVideos=linkedinData.pendingFromVideos.filter(x=>x.id!==b.dataset.pendId);
-    saveLinkedIn();renderView();
-  });
-  $('#liSaveAnalysis')?.addEventListener('click',()=>{
-    const date=$('#liAnalysisDate')?.value;
-    const postText=$('#liAnalysisPost')?.value?.trim();
-    const learning=$('#liAnalysisLearning')?.value?.trim();
-    if(!postText||!learning){notify('Completa al menos el post y el aprendizaje.');return}
-    linkedinData.analysis.unshift({id:liNewId(),publishedAt:date||new Date().toISOString().slice(0,10),postText,learnings:learning,addedAt:new Date().toISOString()});
-    saveLinkedIn();renderView();notify('Análisis guardado.');
-  });
+  const copyPost=id=>{const p=linkedinData?.posts?.find(x=>x.id===id);if(!p)return;if(p.inventado&&!confirm('⚠ Este post está marcado como INVENTADO. ¿Confirmás que lo revisaste?'))return;const txt=p.text;navigator.clipboard?.writeText(txt).then(()=>notify('Texto copiado.')).catch(()=>{const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();notify('Texto copiado.')})};
+  $$('.li-copy').forEach(b=>b.onclick=(e)=>{e.stopPropagation();copyPost(b.dataset.liId)});
+  $$('.li-move').forEach(b=>b.onclick=()=>{const p=linkedinData?.posts?.find(x=>x.id===b.dataset.liId);if(!p)return;p.status=b.dataset.status;saveLinkedIn();renderView()});
+  $$('.li-publish').forEach(b=>b.onclick=()=>{const p=linkedinData?.posts?.find(x=>x.id===b.dataset.liId);if(!p)return;if(p.inventado&&!confirm('⚠ Este post está marcado como INVENTADO. ¿Confirmás que lo revisaste?'))return;p.status='publicado';p.publishedAt=new Date().toISOString();saveLinkedIn();renderView();notify('Post marcado como publicado.')});
+  $$('.li-edit').forEach(b=>b.onclick=()=>{const p=linkedinData?.posts?.find(x=>x.id===b.dataset.liId);if(!p)return;const body=document.getElementById(`lpb-${p.id}`);if(body)body.style.display='block';const pre=document.querySelector(`.li-post-text[data-li-id="${CSS.escape(p.id)}"]`);if(!pre)return;const ta=document.createElement('textarea');ta.className='li-edit-area';ta.value=p.text;ta.rows=10;pre.replaceWith(ta);ta.focus();ta.addEventListener('blur',()=>{p.text=ta.value;const np=document.createElement('pre');np.className='li-post-text';np.dataset.liId=p.id;np.textContent=p.text;ta.replaceWith(np);saveLinkedIn();notify('Post guardado.')})});
+  $$('.li-delete').forEach(b=>b.onclick=()=>{if(!confirm('¿Eliminar este post?'))return;linkedinData.posts=linkedinData.posts.filter(x=>x.id!==b.dataset.liId);saveLinkedIn();renderView()});
+  $('#liAddPost')?.addEventListener('click',()=>{const text=prompt('Texto del nuevo post:');if(!text?.trim())return;const tag=prompt('Etiqueta (IA / Negocios / Proceso):','');linkedinData.posts.unshift({id:liNewId(),text:text.trim(),tag:tag||'',summary:'',source:'exclusivo',inventado:false,status:'generado',createdAt:new Date().toISOString(),publishedAt:null});saveLinkedIn();renderView();notify('Post agregado.')});
+  $$('.li-dismiss-pending').forEach(b=>b.onclick=()=>{linkedinData.pendingFromVideos=linkedinData.pendingFromVideos.filter(x=>x.id!==b.dataset.pendId);saveLinkedIn();renderView()});
+  $('#liSaveAnalysis')?.addEventListener('click',()=>{const date=$('#liAnalysisDate')?.value;const postText=$('#liAnalysisPost')?.value?.trim();const learning=$('#liAnalysisLearning')?.value?.trim();if(!postText||!learning){notify('Completa al menos el post y el aprendizaje.');return}linkedinData.analysis.unshift({id:liNewId(),publishedAt:date||new Date().toISOString().slice(0,10),postText,learnings:learning,addedAt:new Date().toISOString()});saveLinkedIn();renderView();notify('Análisis guardado.')});
 }
