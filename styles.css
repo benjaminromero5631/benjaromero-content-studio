@@ -550,3 +550,11 @@
 .ctv-mode-active{background:#1e1f18;color:var(--lime);border-color:var(--lime)}
 /* LinkedIn sent idea node */
 .ctv-node-linkedin .ctv-circle{border-color:#0077b5!important;box-shadow:0 0 0 2px #003350}
+
+/* Cola LinkedIn view */
+.cola-li-list{display:flex;flex-direction:column;gap:8px;margin-top:16px}
+.cola-li-item{background:#1a1b16;border:1px solid #2e2f28;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.cola-li-header{display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap}
+.cola-li-title{font-size:13px;font-weight:600;color:var(--text);line-height:1.4}
+.cola-li-hook{font-size:11px;color:#b4b4aa;margin:0}
+.cola-li-notes{font-size:11px;color:#88897e;margin:0;line-height:1.5}
