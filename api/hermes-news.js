@@ -37,7 +37,14 @@ module.exports = async function(req, res) {
       results.push({link, status: 'guardada'});
     }
     if (li.hermesNews.length > 100) li.hermesNews = li.hermesNews.slice(0, 100);
-    await writeJson(LI_PATH, li, stored?.etag);
+    try {
+      await writeJson(LI_PATH, li, stored?.etag);
+    } catch (e) {
+      if (String(e?.message || '').includes('422')) {
+        return res.status(409).json({error: 'Conflicto: el archivo fue modificado. Reintenta en unos segundos.'});
+      }
+      throw e;
+    }
     return res.status(200).json({results});
   } catch (error) {
     console.error('Hermes news error:', error?.message || error);

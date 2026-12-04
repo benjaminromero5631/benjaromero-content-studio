@@ -23,7 +23,17 @@ module.exports = async function(req, res) {
     if (Buffer.byteLength(JSON.stringify(data), 'utf8') > 2_000_000) {
       return res.status(413).json({error: 'El respaldo supera el límite permitido.'});
     }
-    const etag = await writeJson(LI_PATH, data);
+    const ifMatch = req.headers['if-match'];
+    const sha = ifMatch ? ifMatch.replace(/^"|"$/g, '') : undefined;
+    let etag;
+    try {
+      etag = await writeJson(LI_PATH, data, sha);
+    } catch (e) {
+      if (sha && String(e?.message || '').includes('422')) {
+        return res.status(409).json({error: 'Conflicto: el archivo fue modificado por otra fuente. Recarga y vuelve a guardar.'});
+      }
+      throw e;
+    }
     res.setHeader('ETag', `"${etag}"`);
     return res.status(200).json({ok: true, etag});
   } catch (error) {

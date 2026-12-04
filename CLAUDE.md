@@ -188,10 +188,12 @@ Cuando un script se marca como "grabado" con pillar `business` (IA+Negocios) o `
 ```
 Sin este flag, `seedLinkedinInitial()` sobreescribe los posts con el seed de 12 posts iniciales.
 
-### Privacidad
-- `linkedinPending` está excluido del GET público en `api/content-data.js`
-- `_data/linkedin.json` solo es accesible con sesión válida (`api/linkedin-data.js` requiere `hasSession` en GET y PUT)
-- Las noticias Hermes no se exponen en endpoints públicos
+### Acceso y privacidad
+- El repo `benjaromero-content-studio` es **público** en GitHub. Los textos de posts, noticias y análisis NO se guardan en archivos del repo; viven en `_data/linkedin.json` que se escribe vía GitHub Contents API pero ese archivo SÍ sería visible si alguien visita el repo. Para privacidad real del contenido, considera hacer el repo privado.
+- `api/linkedin-data.js` requiere sesión válida en GET y PUT — el endpoint no es público.
+- `api/hermes-news.js` requiere `HERMES_NEWS_KEY` — el endpoint no es público.
+- `linkedinPending` (dentro de studio.json) está excluido del GET público en `api/content-data.js`.
+- **No commitear** `HERMES_NEWS_KEY` ni ninguna clave al repo.
 
 ## Reglas para Claude en este proyecto
 

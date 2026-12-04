@@ -386,13 +386,14 @@ function wireContentTree(){
 }
 
 /* ── LinkedIn ── */
-let linkedinData=null,linkedinSaving=false,linkedinTab='generados';
+let linkedinData=null,linkedinEtag='',linkedinSaving=false,linkedinSaveQueued=false,linkedinTab='generado';
 
 async function fetchLinkedIn(){
   if(!cloudCanEdit)return;
   try{
     const r=await fetch('/api/linkedin-data',{cache:'no-store'});
     if(!r.ok)return;
+    linkedinEtag=r.headers.get('ETag')||'';
     const data=await r.json();
     initLinkedin(data);
     if(activeView==='linkedin'||activeView==='metrics')renderView();
@@ -400,11 +401,26 @@ async function fetchLinkedIn(){
 }
 
 function saveLinkedIn(){
-  if(!cloudCanEdit||!linkedinData||linkedinSaving)return;
+  if(!cloudCanEdit||!linkedinData)return;
+  if(linkedinSaving){linkedinSaveQueued=true;return}
   linkedinSaving=true;
-  fetch('/api/linkedin-data',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(linkedinData),cache:'no-store'})
-    .catch(e=>console.error('LinkedIn save:',e))
-    .finally(()=>{linkedinSaving=false});
+  const snap=JSON.stringify(linkedinData);
+  const h={'Content-Type':'application/json'};
+  if(linkedinEtag)h['If-Match']=linkedinEtag;
+  fetch('/api/linkedin-data',{method:'PUT',headers:h,body:snap,cache:'no-store'})
+    .then(async r=>{
+      if(r.status===409){
+        notify('Conflicto LinkedIn: recargando datos…');
+        linkedinSaving=false;
+        await fetchLinkedIn();
+        return;
+      }
+      if(!r.ok){const d=await r.json().catch(()=>({}));throw new Error(d.error||`Error ${r.status} al guardar LinkedIn.`)}
+      const d=await r.json();
+      linkedinEtag=`"${d.etag||''}"`;
+    })
+    .catch(e=>notify(e.message||'No se pudo guardar LinkedIn.'))
+    .finally(()=>{linkedinSaving=false;if(linkedinSaveQueued){linkedinSaveQueued=false;saveLinkedIn()}})
 }
 
 function initLinkedin(data){
@@ -475,15 +491,16 @@ function weeklySummaryView(){
 function linkedinView(){
   if(!cloudCanEdit)return `<section class="view-panel li-panel"><p class="empty-state">Habilita la edición para acceder al sistema LinkedIn.</p></section>`;
   if(!linkedinData)return `<section class="view-panel li-panel"><p class="empty-state">Cargando datos de LinkedIn…</p></section>`;
-  const tabs=['generados','elegidos','descartados','publicados'];
+  const tabs=['generado','elegido','descartado','publicado'];
+  const tabLabels={generado:'Generados',elegido:'Elegidos',descartado:'Descartados',publicado:'Publicados'};
   const counts={};for(const t of tabs)counts[t]=(linkedinData.posts||[]).filter(p=>p.status===t).length;
-  const tabsHtml=tabs.map(t=>`<button class="li-tab${linkedinTab===t?' selected':''}" data-li-tab="${esc(t)}">${t.charAt(0).toUpperCase()+t.slice(1)} (${counts[t]})</button>`).join('');
+  const tabsHtml=tabs.map(t=>`<button class="li-tab${linkedinTab===t?' selected':''}" data-li-tab="${esc(t)}">${tabLabels[t]} (${counts[t]})</button>`).join('');
   const posts=(linkedinData.posts||[]).filter(p=>p.status===linkedinTab).sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
   const postsHtml=posts.length?posts.map(p=>{
     const badge=p.inventado?'<span class="li-inv-badge">⚠ INVENTADO — revisar antes de publicar</span>':'';
     const pubDate=p.publishedAt?`<small class="li-pub-date">Publicado ${p.publishedAt.slice(0,10)}</small>`:'';
     const srcTag=p.source&&p.source!=='exclusivo'?`<span class="li-source-tag">${esc(p.source)}</span>`:'';
-    return `<article class="li-post${p.inventado?' li-inventado':''}"><div class="li-post-head"><span class="li-tag">${esc(p.tag||'')}</span>${srcTag}${badge}${pubDate}</div><pre class="li-post-text" data-li-id="${esc(p.id)}">${esc(p.text)}</pre><div class="li-post-actions">${linkedinTab!=='publicados'?`<button class="li-edit" data-li-id="${esc(p.id)}">Editar</button>`:''}${linkedinTab==='generados'?`<button class="li-move" data-li-id="${esc(p.id)}" data-status="elegidos">Elegir</button>`:''}${linkedinTab==='elegidos'?`<button class="li-move" data-li-id="${esc(p.id)}" data-status="generados">↩ Generados</button><button class="li-publish" data-li-id="${esc(p.id)}">Marcar publicado</button>`:''}${linkedinTab!=='descartados'&&linkedinTab!=='publicados'?`<button class="li-move li-discard" data-li-id="${esc(p.id)}" data-status="descartados">Descartar</button>`:''}${linkedinTab==='descartados'?`<button class="li-move" data-li-id="${esc(p.id)}" data-status="generados">Restaurar</button>`:''}${linkedinTab!=='publicados'?`<button class="li-copy" data-li-id="${esc(p.id)}">Copiar</button>`:''}<button class="li-delete" data-li-id="${esc(p.id)}">×</button></div></article>`;
+    return `<article class="li-post${p.inventado?' li-inventado':''}"><div class="li-post-head"><span class="li-tag">${esc(p.tag||'')}</span>${srcTag}${badge}${pubDate}</div><pre class="li-post-text" data-li-id="${esc(p.id)}">${esc(p.text)}</pre><div class="li-post-actions">${linkedinTab!=='publicado'?`<button class="li-edit" data-li-id="${esc(p.id)}">Editar</button>`:''}${linkedinTab==='generado'?`<button class="li-move" data-li-id="${esc(p.id)}" data-status="elegido">Elegir</button>`:''}${linkedinTab==='elegido'?`<button class="li-move" data-li-id="${esc(p.id)}" data-status="generado">↩ Generados</button><button class="li-publish" data-li-id="${esc(p.id)}">Marcar publicado</button>`:''}${linkedinTab!=='descartado'&&linkedinTab!=='publicado'?`<button class="li-move li-discard" data-li-id="${esc(p.id)}" data-status="descartado">Descartar</button>`:''}${linkedinTab==='descartado'?`<button class="li-move" data-li-id="${esc(p.id)}" data-status="generado">Restaurar</button>`:''}${linkedinTab!=='publicado'?`<button class="li-copy" data-li-id="${esc(p.id)}">Copiar</button>`:''}<button class="li-delete" data-li-id="${esc(p.id)}">×</button></div></article>`;
   }).join(''):`<p class="empty-state">No hay posts en ${linkedinTab}.</p>`;
   const pending=linkedinData.pendingFromVideos||[];
   const pendingHtml=pending.length?`<div class="li-section"><h3>Posts por escribir <span class="li-section-count">(de videos grabados)</span></h3><div class="li-pending-list">${pending.map(p=>`<div class="li-pending-item"><div><span class="li-tag">${esc(p.pillar)}</span> <b>${esc((p.hook||'').slice(0,100))}</b></div><button class="li-dismiss-pending" data-pend-id="${esc(p.id)}">Descartar</button></div>`).join('')}</div></div>`:'' ;
@@ -510,7 +527,7 @@ function wireLinkedIn(){
   $$('.li-publish').forEach(b=>b.onclick=()=>{
     const p=linkedinData?.posts?.find(x=>x.id===b.dataset.liId);if(!p)return;
     if(p.inventado&&!confirm('⚠ Este post está marcado como INVENTADO. ¿Confirmás que lo revisaste?'))return;
-    p.status='publicados';p.publishedAt=new Date().toISOString();saveLinkedIn();renderView();notify('Post marcado como publicado.');
+    p.status='publicado';p.publishedAt=new Date().toISOString();saveLinkedIn();renderView();notify('Post marcado como publicado.');
   });
   $$('.li-edit').forEach(b=>b.onclick=()=>{
     const p=linkedinData?.posts?.find(x=>x.id===b.dataset.liId);if(!p)return;
