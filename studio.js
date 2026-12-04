@@ -393,7 +393,8 @@ async function fetchLinkedIn(){
   try{
     const r=await fetch('/api/linkedin-data',{cache:'no-store'});
     if(!r.ok)return;
-    linkedinEtag=r.headers.get('ETag')||'';
+    const rawEtag=r.headers.get('ETag')||'';
+    linkedinEtag=rawEtag.replace(/^W\//,'');
     const data=await r.json();
     initLinkedin(data);
     if(activeView==='linkedin'||activeView==='metrics')renderView();
@@ -410,9 +411,17 @@ function saveLinkedIn(){
   fetch('/api/linkedin-data',{method:'PUT',headers:h,body:snap,cache:'no-store'})
     .then(async r=>{
       if(r.status===409){
-        notify('Conflicto LinkedIn: recargando datos…');
+        notify('Conflicto detectado, aplicando cambios…');
         linkedinSaving=false;
+        const localSnap=JSON.parse(snap);
         await fetchLinkedIn();
+        if(linkedinData){
+          linkedinData.posts=localSnap.posts;
+          linkedinData.pendingFromVideos=localSnap.pendingFromVideos;
+          linkedinData.analysis=localSnap.analysis;
+          if(localSnap._initialVersion)linkedinData._initialVersion=localSnap._initialVersion;
+        }
+        saveLinkedIn();
         return;
       }
       if(!r.ok){const d=await r.json().catch(()=>({}));throw new Error(d.error||`Error ${r.status} al guardar LinkedIn.`)}

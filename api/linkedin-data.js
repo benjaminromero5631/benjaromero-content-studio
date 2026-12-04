@@ -24,12 +24,13 @@ module.exports = async function(req, res) {
       return res.status(413).json({error: 'El respaldo supera el límite permitido.'});
     }
     const ifMatch = req.headers['if-match'];
-    const sha = ifMatch ? ifMatch.replace(/^"|"$/g, '') : undefined;
+    const sha = ifMatch ? ifMatch.replace(/^(?:W\/)?"(.*)"$/, '$1') || ifMatch.replace(/^"|"$/g, '') : undefined;
     let etag;
     try {
       etag = await writeJson(LI_PATH, data, sha);
     } catch (e) {
-      if (sha && String(e?.message || '').includes('422')) {
+      const msg = String(e?.message || '');
+      if (sha && (msg.includes('422') || msg.includes('409'))) {
         return res.status(409).json({error: 'Conflicto: el archivo fue modificado por otra fuente. Recarga y vuelve a guardar.'});
       }
       throw e;

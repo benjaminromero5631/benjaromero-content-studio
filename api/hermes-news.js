@@ -40,7 +40,7 @@ module.exports = async function(req, res) {
     try {
       await writeJson(LI_PATH, li, stored?.etag);
     } catch (e) {
-      if (String(e?.message || '').includes('422')) {
+      if (String(e?.message || '').includes('422') || String(e?.message || '').includes('409')) {
         return res.status(409).json({error: 'Conflicto: el archivo fue modificado. Reintenta en unos segundos.'});
       }
       throw e;
