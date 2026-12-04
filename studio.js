@@ -424,16 +424,16 @@ function drawTreeLines(){
   svg.setAttribute('viewBox',`0 0 ${svgW} ${svgH}`);
   function center(id){const el=document.querySelector(`[data-ctv-id="${CSS.escape(id)}"] .ctv-circle`);if(!el)return null;const r=el.getBoundingClientRect();return{x:r.left+r.width/2-lr.left+(levels.scrollLeft||0),y:r.top+r.height/2-lr.top+(levels.scrollTop||0)}}
   const segs=[];
-  function orth(a,b){if(!a||!b)return;const my=(a.y+b.y)/2;segs.push(`<path d="M${a.x.toFixed(1)},${a.y.toFixed(1)} L${a.x.toFixed(1)},${my.toFixed(1)} L${b.x.toFixed(1)},${my.toFixed(1)} L${b.x.toFixed(1)},${b.y.toFixed(1)}" fill="none" stroke="#3a3b33" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`)}
+  function line(a,b){if(!a||!b)return;segs.push(`<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" stroke="#3a3b33" stroke-width="1.5" stroke-linecap="round"/>`)}
   const rc=center('root');
-  document.querySelectorAll('.ctv-node-pillar').forEach(n=>orth(rc,center(n.dataset.pillar)));
+  document.querySelectorAll('.ctv-node-pillar').forEach(n=>line(rc,center(n.dataset.pillar)));
   const ct=userData.contentTree,sel=ct._sel||{};
   const sp=ct.pillars.find(p=>p.id===sel.pillarId);
-  if(sp){const pc=center(sp.id);document.querySelectorAll('.ctv-node-sub').forEach(n=>orth(pc,center(n.dataset.sub)));
+  if(sp){const pc=center(sp.id);document.querySelectorAll('.ctv-node-sub').forEach(n=>line(pc,center(n.dataset.sub)));
     const ss=sp.subpillars.find(s=>s.id===sel.subId);
-    if(ss){const sc=center(ss.id);document.querySelectorAll('.ctv-node-angle').forEach(n=>orth(sc,center(n.dataset.angle)));
+    if(ss){const sc=center(ss.id);document.querySelectorAll('.ctv-node-angle').forEach(n=>line(sc,center(n.dataset.angle)));
       const sa=ss.angles.find(a=>a.id===sel.angleId);
-      if(sa){const ac=center(sa.id);document.querySelectorAll('.ctv-node-idea').forEach(n=>orth(ac,center(n.dataset.idea)))}}}
+      if(sa){const ac=center(sa.id);document.querySelectorAll('.ctv-node-idea').forEach(n=>line(ac,center(n.dataset.idea)))}}}
   svg.innerHTML=segs.join('');
 }
 function initTreeCanvas(){
