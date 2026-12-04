@@ -519,3 +519,16 @@
 .li-post-body{padding:12px;border-top:1px solid var(--line);background:#191a16}
 .li-post-body .li-inv-badge{margin-bottom:10px}
 .li-post-body .li-post-actions{margin-top:10px}
+
+/* Guionizando idea node */
+.ctv-node-guionizando .ctv-circle{border-color:#3b82f6!important;box-shadow:0 0 0 2px #1e3a5f}
+/* Guionizar floating panel */
+.ctv-guion-overlay{position:fixed;inset:0;background:#0007;z-index:1000;display:flex;align-items:center;justify-content:center}
+.ctv-guion-modal{background:#1a1b16;border:1px solid #3b3c34;padding:24px;width:min(460px,92vw);display:flex;flex-direction:column;gap:14px}
+.ctv-guion-mhead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.ctv-guion-mtitle{font-size:14px;font-weight:600;color:var(--text);line-height:1.4}
+.ctv-guion-mclose{background:none;border:none;color:#88897e;font-size:20px;cursor:pointer;padding:0;line-height:1;flex-shrink:0}
+.ctv-guion-mclose:hover{color:var(--lime)}
+.ctv-guion-mlabel{display:flex;flex-direction:column;gap:6px;font:8px var(--mono);letter-spacing:.8px;color:#88897e;text-transform:uppercase}
+.ctv-guion-minput,.ctv-guion-mtextarea{background:#11120f;color:var(--text);border:1px solid #3b3c34;padding:10px;font:13px var(--sans);outline:none;resize:vertical;width:100%;box-sizing:border-box}
+.ctv-guion-minput:focus,.ctv-guion-mtextarea:focus{border-color:var(--lime)}
