@@ -12,7 +12,7 @@ module.exports = async function(req, res) {
         return res.status(200).json(stored.data);
       }
       // Brand strategy and personal context are available only after edit authorization.
-      const {profileContext, saasContext, brandBase, ...publicData} = stored.data;
+      const {profileContext, saasContext, brandBase, linkedinPending, ...publicData} = stored.data;
       res.setHeader('ETag', `"${stored.etag}"`);
       return res.status(200).json(publicData);
     }

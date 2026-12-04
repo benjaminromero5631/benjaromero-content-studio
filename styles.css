@@ -397,3 +397,57 @@
 .ct-undo-bar button{border:0;background:none;color:var(--lime);font-size:11px;cursor:pointer;text-decoration:underline}
 @media(max-width:900px){.ct-pillars{grid-template-columns:1fr}}
 @media(max-width:640px){.ct-wrap{padding:14px}.ct-angle-bar{padding:6px 10px 6px 22px}.ct-ideas{padding:5px 10px 8px 22px}}
+
+/* ── Weekly summary ── */
+.weekly-summary{display:flex;align-items:center;gap:14px;padding:12px 18px;background:#1d1e17;border:1px solid var(--line);margin-bottom:16px;flex-wrap:wrap}
+.weekly-summary.weekly-done{border-color:#3a4a1a}
+.weekly-label{font:8px var(--mono);letter-spacing:1px;color:var(--muted)}
+.weekly-ok{color:var(--lime);font-size:12px}
+.weekly-summary b{color:var(--lime)}
+.weekly-summary small{color:var(--muted);font:9px var(--mono);margin-left:auto}
+
+/* ── LinkedIn section ── */
+.li-panel{padding:0}
+.li-header{display:flex;align-items:center;justify-content:space-between;padding:18px 24px 14px;border-bottom:1px solid var(--line)}
+.li-header h2{margin:0;font-size:20px}
+.li-tabs{display:flex;gap:4px;padding:12px 24px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.li-tab{border:1px solid #3a3b34;background:none;color:#a9a99e;font-size:10px;padding:6px 12px;border-radius:2px;cursor:pointer}
+.li-tab.selected{background:#22231d;color:var(--lime);border-color:var(--lime)}
+.li-posts{padding:16px 24px;display:grid;gap:12px}
+.li-post{background:#22231d;border:1px solid #39393a;padding:14px}
+.li-post.li-inventado{border-color:#5a3a1a}
+.li-post-head{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.li-tag{font:8px var(--mono);letter-spacing:.8px;padding:4px 7px;border:1px solid #44453c;border-radius:99px;color:#ccc}
+.li-source-tag{font:8px var(--mono);letter-spacing:.5px;padding:3px 7px;background:#1a1b16;border:1px solid #3a3b34;border-radius:99px;color:#888}
+.li-inv-badge{font-size:10px;color:#f97316}
+.li-pub-date{font:9px var(--mono);color:var(--muted);margin-left:auto}
+.li-post-text{white-space:pre-wrap;font-size:11px;line-height:1.65;color:#dad9cc;margin:0 0 10px;font-family:var(--sans)}
+.li-post-actions{display:flex;gap:8px;flex-wrap:wrap}
+.li-post-actions button{border:1px solid #3a3b34;background:none;color:#aaa;font-size:10px;padding:6px 10px;border-radius:2px;cursor:pointer}
+.li-post-actions button:hover{color:var(--lime);border-color:var(--lime)}
+.li-post-actions .li-delete{color:#665;border-color:transparent}
+.li-post-actions .li-delete:hover{color:#f97316;border-color:#f97316}
+.li-post-actions .li-discard{color:#888}
+.li-edit-area{width:100%;background:#11120f;color:var(--text);border:1px solid #3b3c34;padding:10px;font:11px var(--sans);line-height:1.65;resize:vertical;margin:0 0 10px}
+.li-section{padding:14px 24px;border-top:1px solid var(--line)}
+.li-section h3{font-size:14px;margin:0 0 10px;color:var(--text)}
+.li-section-count{font:9px var(--mono);color:var(--muted);font-weight:normal}
+.li-pending-list{display:grid;gap:7px}
+.li-pending-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 10px;background:#1d1e17;border:1px solid var(--line)}
+.li-pending-item b{font-size:11px}
+.li-pending-item .li-dismiss-pending{border:0;background:none;color:var(--muted);font-size:10px;cursor:pointer;white-space:nowrap}
+.li-pending-item .li-dismiss-pending:hover{color:var(--lime)}
+.li-news-item{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #2a2b25;flex-wrap:wrap;font-size:11px}
+.li-news-item.li-news-used{opacity:.5}
+.li-news-info{flex:1;min-width:0;display:flex;align-items:center;gap:8px}
+.li-news-info a{color:#dad9cc;text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:380px}
+.li-news-info a:hover{color:var(--lime)}
+.li-used-badge{font:8px var(--mono);letter-spacing:.5px;padding:3px 6px;border:1px solid #3a4a1a;border-radius:99px;color:var(--lime)}
+.li-analysis-item{padding:8px 0;border-bottom:1px solid #2a2b25}
+.li-analysis-item small{font:9px var(--mono);color:var(--muted)}
+.li-analysis-item b{display:block;font-size:11px;margin:3px 0}
+.li-analysis-item p{font-size:11px;color:#aaa;margin:3px 0 0;line-height:1.5}
+.li-analysis-add{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.li-analysis-add input{flex:1;min-width:140px;background:#11120f;color:var(--text);border:1px solid #3b3c34;padding:9px;font:11px var(--sans)}
+.li-analysis-add button{border:1px solid var(--lime);background:none;color:var(--lime);padding:9px 14px;font-size:10px;cursor:pointer;white-space:nowrap}
+@media(max-width:640px){.li-panel{padding:0}.li-tabs{padding:10px 14px}.li-posts{padding:10px 14px}.li-section{padding:10px 14px}}

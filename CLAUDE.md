@@ -144,6 +144,55 @@ Sin estos flags, `replacePendingWithCuratedIdeas()` archiva todos los hooks con 
 9. **Contenido ganador** — marcar, guardar hipótesis, generar variaciones
 10. **Replicación** — conservar ángulo o estructura, cambiar hook o contexto
 
+## Sistema LinkedIn (integrado en Content Studio)
+
+La sección LinkedIn vive dentro de benja-content-system.vercel.app. Los datos se guardan en `_data/linkedin.json` via GitHub Contents API.
+
+### Endpoints nuevos
+- `api/linkedin-data.js` — GET/PUT para `_data/linkedin.json`. Requiere sesión válida en AMBOS métodos. Retorna `{posts, pendingFromVideos, hermesNews, analysis}`.
+- `api/hermes-news.js` — POST protegido por `HERMES_NEWS_KEY`. Acepta `{noticias:[{titulo, resumen, tema, link, fecha}]}`. Deduplica por URL. Guarda en `hermesNews[]` dentro de linkedin.json.
+
+### Variable de entorno adicional
+```
+HERMES_NEWS_KEY    # Clave del agente Hermes para POST /api/hermes-news
+```
+
+### Mensaje exacto para configurar Hermes
+Para registrar el endpoint en el agente Hermes, usar exactamente:
+```
+Endpoint: https://benja-content-system.vercel.app/api/hermes-news
+Method: POST
+Header: x-api-key: <HERMES_NEWS_KEY>
+Body: {"noticias":[{"titulo":"...","resumen":"...","tema":"IA|Negocios|Proceso","link":"...","fecha":"YYYY-MM-DD"}]}
+```
+
+### Pillars LinkedIn
+- `IA` — IA, automatización, agentes, herramientas
+- `Negocios` — ConnAI, pymes locales, atención al cliente
+- `Proceso` — building in public, proceso personal, 22 años construyendo
+
+Deporte NO tiene pilar en LinkedIn.
+
+### Mix semanal
+- 3 posts de videos grabados (IA+Negocios+Proceso)
+- 2 posts de noticias Hermes
+- 1 post exclusivo (si faltan de los anteriores, completar con exclusivos)
+- Meta semanal: 6 posts publicados (lunes a domingo, Chile time)
+
+### Flujo de posts por escribir (pendingFromVideos)
+Cuando un script se marca como "grabado" con pillar `business` (IA+Negocios) o `personal` (Proceso/vida), se agrega automáticamente a `linkedinData.pendingFromVideos`. El hook y body del script quedan como referencia. La lista aparece en la sección LinkedIn bajo "Posts por escribir".
+
+### Flags de versión LinkedIn
+```json
+{ "_initialVersion": 1 }
+```
+Sin este flag, `seedLinkedinInitial()` sobreescribe los posts con el seed de 12 posts iniciales.
+
+### Privacidad
+- `linkedinPending` está excluido del GET público en `api/content-data.js`
+- `_data/linkedin.json` solo es accesible con sesión válida (`api/linkedin-data.js` requiere `hasSession` en GET y PUT)
+- Las noticias Hermes no se exponen en endpoints públicos
+
 ## Reglas para Claude en este proyecto
 
 - **Nunca sobrescribir ni eliminar datos de usuario sin confirmación explícita.**

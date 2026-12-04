@@ -162,7 +162,7 @@ function replaceCurrentHookBatch(){
   return true;
 }
 function enterStudio(){ $('#lockTitle').innerHTML='Habilita la<br><span>edición.</span>';$('#lockCopy').textContent='La consulta es pública. Autoriza este navegador para editar y sincronizar cambios.';$('#lockForm label').textContent='Clave de edición';$('#lockSubmit').innerHTML='Habilitar edición <span>→</span>';$('#localPin').setAttribute('autocomplete','one-time-code');$('#localPin').setAttribute('placeholder','Clave de edición');$('#localPin').removeAttribute('minlength');$('#lockScreen').classList.remove('hidden');$('#lockMessage').textContent='';$('#localPin').value=''}
-function showApp(){ $('#lockScreen').classList.add('hidden');$('#studioApp').classList.remove('hidden');const edit=$('#editStudy'),label=$('.privacy-label');if(edit)edit.classList.toggle('hidden',cloudCanEdit);if(label)label.innerHTML=`<i></i> ${cloudCanEdit?'SINCRONIZADO EN LA NUBE':'VISTA PÚBLICA'}`;renderView();checkIgConfig();scheduleIgSync();scheduleCloudSync()}
+function showApp(){ $('#lockScreen').classList.add('hidden');$('#studioApp').classList.remove('hidden');const edit=$('#editStudy'),label=$('.privacy-label');if(edit)edit.classList.toggle('hidden',cloudCanEdit);if(label)label.innerHTML=`<i></i> ${cloudCanEdit?'SINCRONIZADO EN LA NUBE':'VISTA PÚBLICA'}`;renderView();checkIgConfig();scheduleIgSync();scheduleCloudSync();fetchLinkedIn()}
 function applyReadOnlyUI(){const edit=$('#editStudy'),importButton=$('#importData');if(edit)edit.classList.toggle('hidden',cloudCanEdit);if(cloudCanEdit){importButton?.removeAttribute('disabled');importButton?.removeAttribute('title');return}$('#viewContainer')?.querySelectorAll('button,input,textarea,select').forEach(el=>{if(el.matches('.content-tab')||el.matches('.approve-hook')||el.id==='metricWindow'||el.id==='refreshNews')return;el.disabled=true});importButton?.setAttribute('disabled','');importButton?.setAttribute('title','Habilita la edición para importar un respaldo')}
 function requestEdit(){if(!cloudCanEdit)enterStudio()}
 window.addEventListener('storage',event=>{if(event.key===KEYS.data&&userData&&!cloudReady){try{initLocal(JSON.parse(event.newValue));renderView()}catch{}}});
@@ -171,7 +171,7 @@ async function scheduleCloudSync(){if(cloudSyncTimer)clearInterval(cloudSyncTime
 async function authorizeAndLoad(key){const msg=$('#lockMessage');msg.textContent='Verificando acceso…';const auth=await fetch('/api/content-auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key})}),authData=await auth.json();if(!auth.ok)throw Error(authData.error||'No se pudo autorizar este dispositivo.');cloudCanEdit=true;const cloud=await fetchCloud();if(cloud.data){initLocal(cloud.data);cloudRevision=cloud.revision;saveLocal();if(userData._needsCloudCleanup||userData._needsCloudSeed){delete userData._needsCloudCleanup;delete userData._needsCloudSeed;cloudReady=true;save()}}else{const raw=localStorage.getItem(KEYS.data);if(raw){const parsed=JSON.parse(raw);if(parsed?.v===1&&parsed.iv&&parsed.data)throw Error('Este navegador tiene un respaldo local cifrado. Restaura primero el respaldo desde otro dispositivo.');initLocal(parsed)}else initLocal();replaceCurrentHookBatch();saveLocal();cloudReady=true;await pushCloud()}cloudReady=true;showApp()}
 function pillarName(p){return PILLARS[p]||PILLARS.unclassified}
 function setView(v){activeView=v;if(v==='content'&&!['stories','hooks','writing','ready','done'].includes(contentTab))contentTab='hooks';$$('.side-link').forEach(b=>b.classList.toggle('selected',b.dataset.view===v));renderView()}
-function renderView(){if(!userData)return;if(activeView==='metrics'&&$('#viewContainer')){}if(activeView!=='metrics'&&contentTab==='hooks'){$$('.pillar-group').forEach((d,i)=>{if(d.open&&!hookUiState.pillars.includes(i))hookUiState.pillars.push(i)});$$('.format-group').forEach((d,i)=>{if(d.open&&!hookUiState.formats.includes(i))hookUiState.formats.push(i)})}const title=$('#pageTitle');if(title)title.textContent=activeView==='metrics'?'Tus métricas':'Contenido';$('#viewContainer').innerHTML=activeView==='metrics'?metricsView():contentView();if(activeView!=='metrics'&&contentTab==='hooks'){$$('.pillar-group').forEach((d,i)=>{d.open=hookUiState.pillars.includes(i)});$$('.format-group').forEach((d,i)=>{d.open=hookUiState.formats.includes(i)})}applyReadOnlyUI();if(activeView==='metrics')checkIgConfig();wireView()}
+function renderView(){if(!userData)return;if(activeView==='metrics'&&$('#viewContainer')){}if(activeView!=='metrics'&&contentTab==='hooks'){$$('.pillar-group').forEach((d,i)=>{if(d.open&&!hookUiState.pillars.includes(i))hookUiState.pillars.push(i)});$$('.format-group').forEach((d,i)=>{if(d.open&&!hookUiState.formats.includes(i))hookUiState.formats.push(i)})}const title=$('#pageTitle');if(title)title.textContent=activeView==='metrics'?'Tus métricas':activeView==='linkedin'?'LinkedIn':'Contenido';$('#viewContainer').innerHTML=activeView==='metrics'?metricsView():activeView==='linkedin'?linkedinView():contentView();if(activeView!=='metrics'&&contentTab==='hooks'){$$('.pillar-group').forEach((d,i)=>{d.open=hookUiState.pillars.includes(i)});$$('.format-group').forEach((d,i)=>{d.open=hookUiState.formats.includes(i)})}applyReadOnlyUI();if(activeView==='metrics')checkIgConfig();wireView()}
 function isPovHook(h){return String(h.format||'').trim().toLowerCase()==='pov'}
 function contentCounts(){return {hooks:userData.hooks.filter(h=>h.status==='new'&&!isPovHook(h)).length,ready:userData.scripts.filter(s=>s.productionStatus==='por_grabar').length,done:userData.scripts.filter(s=>['grabado','publicado'].includes(s.productionStatus)).length}}
 function contentView(){const counts=contentCounts(),tabs=[['stories','Historias'],['hooks','Hooks',counts.hooks],['writing','Guionización'],['ready','Para grabar',counts.ready],['done','Grabado',counts.done]];return `<div class="content-tabs" role="tablist">${tabs.map(([key,label,count])=>`<button class="content-tab ${contentTab===key?'selected':''}" data-content-tab="${key}">${label}${count!==undefined?`<span class="tab-count">${count}</span>`:''}</button>`).join('')}</div>${contentTab==='hooks'?hooksView():contentTab==='writing'?writingView():contentTab==='ready'?readyView():contentTab==='done'?doneView():contentTab==='stories'?storiesView():''}${userData.openScriptId?scriptReader(userData.scripts.find(s=>s.id===userData.openScriptId)):''}`}
@@ -241,7 +241,7 @@ function sumAvailable(items,k){const got=items.filter(m=>available(m,k));return 
 function numberText(n){return n===null||n===undefined?'—':Number(n).toLocaleString('es-CL')}
 function median(numbers){const a=numbers.filter(Number.isFinite).sort((x,y)=>x-y);if(!a.length)return 0;const m=Math.floor(a.length/2);return a.length%2?a[m]:(a[m-1]+a[m])/2}
 function recomputePerformance(){autoLinkMetrics();const ms=userData.metrics||[],values=ms.filter(m=>available(m,"views")).map(m=>Number(m.views)).sort((a,b)=>a-b),mid=values.length?median(values):0;for(const m of ms){if(m.performanceLabel==="manual")continue;const v=Number(m.views)||0;m.performanceLabel=!values.length?"normal":v>=mid*1.6?"winner":v>=mid*1.15?"promising":v<mid*.55?"low":"normal";if(!m.hypothesis&&m.performanceLabel==="winner")m.hypothesis="Hipótesis: superó tu mediana; necesitamos más videos comparables para confirmar qué elemento causó el resultado."}}
-function metricsView(){refreshHypotheses();const _ctHtml=contentTreeView();const all=getMetrics(),ms=metricWindow(),views=sumAvailable(ms,'views'),reach=sumAvailable(ms,'reach'),followers=sumAvailable(ms,'followersGained'),comments=sumAvailable(ms,'comments'),hasFollowers=followers.count>0,sorted=[...ms].sort((a,b)=>(Number(b.views)||0)-(Number(a.views)||0)),mid=median(ms.filter(m=>available(m,'views')).map(m=>Number(m.views))),above=ms.filter(m=>available(m,'views')&&Number(m.views)>=mid).length,windowValue=String(userData.metricWindow??15);return _ctHtml+`<section class=”view-panel metrics-dashboard”><div class=”metrics-toolbar”><div class=”period-control”><span>PERIODO</span><select id=”metricWindow”><option value=”15” ${windowValue==='15'?'selected':''}>Últimos 15 días</option><option value=”30” ${windowValue==='30'?'selected':''}>Últimos 30 días</option><option value=”90” ${windowValue==='90'?'selected':''}>Últimos 90 días</option><option value=”0” ${windowValue==='0'?'selected':''}>Todo el historial</option></select></div><div class=”ig-connect”><span class=”api-badge” id=”igStatus”>CONECTANDO</span><span id=”igMessage”>@benjaromerozl</span><button class=”button button-outline” id=”connectIg”>Actualizar conexión</button><button class=”button button-lime” id=”syncInstagram”>Sincronizar ahora ↻</button></div></div><div class=”metric-cards focus-metrics”><div class=”metric-summary primary”><span>VISTAS</span><b>${numberText(views.value)}</b><small>${views.count?`${views.count} publicaciones`:''}</small></div><div class=”metric-summary primary”><span>ALCANCE</span><b>${numberText(reach.value)}</b><small>${reach.count?`${reach.count} publicaciones`:''}</small></div><div class=”metric-summary”><span>SEGUIDORES ATRIBUIDOS</span><b>${hasFollowers?numberText(followers.value):'—'}</b><small>${hasFollowers?`${followers.count} publicaciones`:'Meta no entrega este dato por Reel'}</small></div><div class=”metric-summary”><span>COMENTARIOS</span><b>${numberText(comments.value)}</b><small>${comments.count?`${comments.count} publicaciones`:''}</small></div></div>${contentCalendarView()}<div class=”performance-note”><div class=”performance-icon”>↗</div><div><b>${ms.length?`${above} de ${ms.length} publicaciones igualan o superan tu mediana de vistas`: 'Tus resultados aparecerán al sincronizar Instagram'}</b><p>${ms.length?`Tu mediana en este periodo es ${numberText(mid)} vistas por publicación. Compara ideas y temas con tus propios resultados.`:'Sincroniza tu cuenta para empezar a comparar con tu propio historial.'}</p></div></div><div class=”top-videos-heading”><h3>Tus publicaciones más vistas</h3><span>${ms.length} en el periodo · ${all.length} en total</span></div><div class=”table-wrap”><table class=”metric-table”><thead><tr><th>PUBLICACIÓN</th><th>FECHA</th><th>VISTAS</th><th>ALCANCE</th><th>COMENTARIOS</th><th>PILAR</th></tr></thead><tbody>${sorted.slice(0,40).map(m=>`<tr><td><a class=”post-link” href=”${esc(m.permalink||'#')}” target=”_blank” rel=”noopener”>${esc(m.title||'Reel sin título')}</a></td><td>${esc(m.date||'—')}</td><td>${numberText(available(m,'views')?m.views:null)}</td><td>${numberText(available(m,'reach')?m.reach:null)}</td><td>${numberText(available(m,'comments')?m.comments:null)}</td><td><select class=”metric-pillar” data-metric-pillar=”${esc(m.id)}”><option value=”unclassified” ${(!m.pillar||m.pillar==='unclassified')?'selected':''}>Sin pilar</option>${Object.entries(PILLARS).filter(([k])=>k!=='unclassified').map(([k,v])=>`<option value=”${k}” ${m.pillar===k?'selected':''}>${esc(v)}</option>`).join('')}</select></td></tr>`).join('')||'<tr><td colspan=”6”>No hay publicaciones para este periodo. Sincroniza Instagram.</td></tr>'}</tbody></table></div><p class=”muted-intro metrics-foot”>Pilar en blanco significa que la publicación no se creó desde este sistema o todavía no la has clasificado. Las métricas no disponibles se muestran como “—“, no como cero. ${userData.lastIgSync?`Sincronizado ${new Date(userData.lastIgSync).toLocaleString('es-CL')}.`:''}</p><div id=”metricMessage” class=”form-message” aria-live=”polite”></div></section>`}
+function metricsView(){refreshHypotheses();const _wsHtml=weeklySummaryView();const _ctHtml=contentTreeView();const all=getMetrics(),ms=metricWindow(),views=sumAvailable(ms,'views'),reach=sumAvailable(ms,'reach'),followers=sumAvailable(ms,'followersGained'),comments=sumAvailable(ms,'comments'),hasFollowers=followers.count>0,sorted=[...ms].sort((a,b)=>(Number(b.views)||0)-(Number(a.views)||0)),mid=median(ms.filter(m=>available(m,'views')).map(m=>Number(m.views))),above=ms.filter(m=>available(m,'views')&&Number(m.views)>=mid).length,windowValue=String(userData.metricWindow??15);return _wsHtml+_ctHtml+`<section class=”view-panel metrics-dashboard”><div class=”metrics-toolbar”><div class=”period-control”><span>PERIODO</span><select id=”metricWindow”><option value=”15” ${windowValue==='15'?'selected':''}>Últimos 15 días</option><option value=”30” ${windowValue==='30'?'selected':''}>Últimos 30 días</option><option value=”90” ${windowValue==='90'?'selected':''}>Últimos 90 días</option><option value=”0” ${windowValue==='0'?'selected':''}>Todo el historial</option></select></div><div class=”ig-connect”><span class=”api-badge” id=”igStatus”>CONECTANDO</span><span id=”igMessage”>@benjaromerozl</span><button class=”button button-outline” id=”connectIg”>Actualizar conexión</button><button class=”button button-lime” id=”syncInstagram”>Sincronizar ahora ↻</button></div></div><div class=”metric-cards focus-metrics”><div class=”metric-summary primary”><span>VISTAS</span><b>${numberText(views.value)}</b><small>${views.count?`${views.count} publicaciones`:''}</small></div><div class=”metric-summary primary”><span>ALCANCE</span><b>${numberText(reach.value)}</b><small>${reach.count?`${reach.count} publicaciones`:''}</small></div><div class=”metric-summary”><span>SEGUIDORES ATRIBUIDOS</span><b>${hasFollowers?numberText(followers.value):'—'}</b><small>${hasFollowers?`${followers.count} publicaciones`:'Meta no entrega este dato por Reel'}</small></div><div class=”metric-summary”><span>COMENTARIOS</span><b>${numberText(comments.value)}</b><small>${comments.count?`${comments.count} publicaciones`:''}</small></div></div>${contentCalendarView()}<div class=”performance-note”><div class=”performance-icon”>↗</div><div><b>${ms.length?`${above} de ${ms.length} publicaciones igualan o superan tu mediana de vistas`: 'Tus resultados aparecerán al sincronizar Instagram'}</b><p>${ms.length?`Tu mediana en este periodo es ${numberText(mid)} vistas por publicación. Compara ideas y temas con tus propios resultados.`:'Sincroniza tu cuenta para empezar a comparar con tu propio historial.'}</p></div></div><div class=”top-videos-heading”><h3>Tus publicaciones más vistas</h3><span>${ms.length} en el periodo · ${all.length} en total</span></div><div class=”table-wrap”><table class=”metric-table”><thead><tr><th>PUBLICACIÓN</th><th>FECHA</th><th>VISTAS</th><th>ALCANCE</th><th>COMENTARIOS</th><th>PILAR</th></tr></thead><tbody>${sorted.slice(0,40).map(m=>`<tr><td><a class=”post-link” href=”${esc(m.permalink||'#')}” target=”_blank” rel=”noopener”>${esc(m.title||'Reel sin título')}</a></td><td>${esc(m.date||'—')}</td><td>${numberText(available(m,'views')?m.views:null)}</td><td>${numberText(available(m,'reach')?m.reach:null)}</td><td>${numberText(available(m,'comments')?m.comments:null)}</td><td><select class=”metric-pillar” data-metric-pillar=”${esc(m.id)}”><option value=”unclassified” ${(!m.pillar||m.pillar==='unclassified')?'selected':''}>Sin pilar</option>${Object.entries(PILLARS).filter(([k])=>k!=='unclassified').map(([k,v])=>`<option value=”${k}” ${m.pillar===k?'selected':''}>${esc(v)}</option>`).join('')}</select></td></tr>`).join('')||'<tr><td colspan=”6”>No hay publicaciones para este periodo. Sincroniza Instagram.</td></tr>'}</tbody></table></div><p class=”muted-intro metrics-foot”>Pilar en blanco significa que la publicación no se creó desde este sistema o todavía no la has clasificado. Las métricas no disponibles se muestran como “—“, no como cero. ${userData.lastIgSync?`Sincronizado ${new Date(userData.lastIgSync).toLocaleString('es-CL')}.`:''}</p><div id=”metricMessage” class=”form-message” aria-live=”polite”></div></section>`}
 function wireView(){
   $$('.side-link').forEach(b=>b.onclick=()=>setView(b.dataset.view));
   $$('.content-tab').forEach(b=>b.onclick=()=>{contentTab=b.dataset.contentTab;if(contentTab==='stories')renderStoriesCache();renderView()});
@@ -267,12 +267,13 @@ function wireView(){
   $$('.reader-hook-editor').forEach(el=>el.addEventListener('input',()=>{const s=userData.scripts.find(x=>x.id===el.dataset.id);if(!s)return;const previousHook=String(s.hook||s.title||'').trim(),nextHook=el.value;s.hook=nextHook;s.title=nextHook;const lines=String(s.body||'').split('\n'),first=lines.findIndex(line=>line.trim());if(first<0)s.body=nextHook;else if(lines[first].trim()===previousHook)lines[first]=nextHook,s.body=lines.join('\n');const body=$(`[data-reader-field="body"][data-id="${CSS.escape(s.id)}"]`);if(body)body.value=s.body;save()}));
   $$('.reader-script-editor').forEach(el=>el.addEventListener('input',()=>{const s=userData.scripts.find(x=>x.id===el.dataset.id);if(!s)return;s.body=el.value;const first=el.value.split('\n').find(line=>line.trim())?.trim();if(first){s.hook=first;s.title=first;const hook=$(`[data-reader-field="hook"][data-id="${CSS.escape(s.id)}"]`);if(hook)hook.value=first}save()}));
   $$('[data-close-reader]').forEach(b=>b.addEventListener('click',e=>{if(e.target!==b)return;delete userData.openScriptId;renderView()}));
-  $$('.mark-recorded').forEach(b=>b.onclick=()=>{const s=userData.scripts.find(x=>x.id===b.dataset.id);if(!s)return;s.productionStatus='grabado';s.recordedAt=new Date().toISOString();delete userData.openScriptId;save();renderView();notify('Video marcado como grabado.')});
+  $$('.mark-recorded').forEach(b=>b.onclick=()=>{const s=userData.scripts.find(x=>x.id===b.dataset.id);if(!s)return;s.productionStatus='grabado';s.recordedAt=new Date().toISOString();addToLinkedinPending(s);delete userData.openScriptId;save();renderView();notify('Video marcado como grabado.')});
   $$('.return-to-ready').forEach(b=>b.onclick=()=>{const s=userData.scripts.find(x=>x.id===b.dataset.id&&x.productionStatus==='grabado');if(!s)return;s.productionStatus='por_grabar';delete userData.openScriptId;save();renderView();notify('Guion devuelto a Para grabar.')});
   $$('.delete-script').forEach(b=>b.onclick=()=>{const s=userData.scripts.find(x=>x.id===b.dataset.id);if(!s)return;userData.scripts=userData.scripts.filter(x=>x.id!==s.id);if(s.hookId)userData.hooks=userData.hooks.filter(h=>h.id!==s.hookId);delete userData.openScriptId;save();renderView();notify('Guion eliminado.')});
   document.onkeydown=e=>{if(e.key==='Escape'&&userData.openScriptId){delete userData.openScriptId;save();renderView()}};
   $('#exportData')?.addEventListener('click',exportBackup);$('#importData')?.addEventListener('click',importBackup);
   wireContentTree();
+  wireLinkedIn();
 }
 let storyIdeasCache=[];
 function renderStoriesCache(){storyIdeasCache=storyIdeas()}
@@ -382,4 +383,163 @@ function wireContentTree(){
   $$('.ct-add-sub').forEach(b=>b.onclick=()=>{const r=ctFind(b.dataset.pillar,ct);if(!r)return;const name=prompt('Nombre del nuevo subpilar:');if(!name?.trim())return;r.item.subpillars.push({id:ctNewId(),name:name.trim(),angles:[]});save();renderView()});
   $$('.ct-rename-pillar').forEach(b=>b.onclick=()=>{const p=ct.pillars.find(x=>x.id===b.dataset.pillar);if(!p)return;const name=prompt('Nombre del pilar:',p.name);if(name?.trim()){p.name=name.trim();save();renderView()}});
   $$('.ct-del-pillar').forEach(b=>b.onclick=()=>{if(!cloudCanEdit){requestEdit();return}if(!confirm('¿Eliminar este pilar y todo su contenido?'))return;const idx=ct.pillars.findIndex(p=>p.id===b.dataset.pillar);if(idx<0)return;ct.pillars.splice(idx,1);save();renderView()});
+}
+
+/* ── LinkedIn ── */
+let linkedinData=null,linkedinSaving=false,linkedinTab='generados';
+
+async function fetchLinkedIn(){
+  if(!cloudCanEdit)return;
+  try{
+    const r=await fetch('/api/linkedin-data',{cache:'no-store'});
+    if(!r.ok)return;
+    const data=await r.json();
+    initLinkedin(data);
+    if(activeView==='linkedin'||activeView==='metrics')renderView();
+  }catch(e){console.error('LinkedIn fetch:',e)}
+}
+
+function saveLinkedIn(){
+  if(!cloudCanEdit||!linkedinData||linkedinSaving)return;
+  linkedinSaving=true;
+  fetch('/api/linkedin-data',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(linkedinData),cache:'no-store'})
+    .catch(e=>console.error('LinkedIn save:',e))
+    .finally(()=>{linkedinSaving=false});
+}
+
+function initLinkedin(data){
+  linkedinData=data||{posts:[],pendingFromVideos:[],hermesNews:[],analysis:[]};
+  for(const k of ['posts','pendingFromVideos','hermesNews','analysis'])
+    if(!Array.isArray(linkedinData[k]))linkedinData[k]=[];
+  if(linkedinData._initialVersion!==1)seedLinkedinInitial();
+}
+
+function liNewId(){return'li'+Date.now()+Math.random().toString(36).slice(2,6)}
+
+function seedLinkedinInitial(){
+  const now=new Date().toISOString();
+  linkedinData.posts=[
+    {id:liNewId(),text:`¿Cuántas consultas no contestaste ayer?\n\nNo me refiero a las que olvidaste. Me refiero a las que llegaron a las 7 PM, cuando ya cerró tu equipo.\n\nLos negocios locales que atienden por WhatsApp tienen un problema invisible: reciben mensajes fuera de horario y no hay nadie para responderlos.\n\nEl cliente escribe, no obtiene respuesta, y le escribe a la competencia.\n\nEsto no es un problema de personal. Es un problema de horario.\n\nLa automatización no reemplaza a tu equipo. Les quita la parte más repetitiva: responder las mismas preguntas de siempre a las horas en que nadie está.\n\n¿Cuánto tarda en promedio responder una consulta en tu negocio?\n\n#Automatizacion #PymesChile #NegociosLocales #IA`,tag:'IA',source:'exclusivo',inventado:false,status:'generado',createdAt:now,publishedAt:null},
+    {id:liNewId(),text:`Estoy construyendo ConnAI y no tengo ni un cliente todavía.\n\nPodría esperar a tener resultados para publicar. La mayoría espera.\n\nPero creo que el proceso de construir algo desde cero, con dudas, errores y sin saber si va a funcionar, es exactamente lo que vale la pena documentar.\n\nEsta semana mandé los primeros correos fríos a veterinarias en Santiago. Algunas respondieron. La mayoría no.\n\nLo que aprendí: el mensaje importa menos que la claridad sobre el problema que resolves. Si el lector no se ve reflejado en las primeras dos líneas, no sigue leyendo.\n\nVoy a seguir documentando esto. No sé si va a resultar.\n\n¿Tú también estás en algún proceso que vale la pena mostrar antes de tener el resultado?\n\n#BuildingInPublic #Emprendimiento #ConnAI #PymesChile`,tag:'Proceso',source:'exclusivo',inventado:false,status:'generado',createdAt:now,publishedAt:null},
+    {id:liNewId(),text:`Un agente de IA y un chatbot no son lo mismo. La diferencia importa.\n\nUn chatbot responde preguntas predefinidas. Si la pregunta no está en el guión, dice "no entiendo".\n\nUn agente puede razonar: lee el contexto, decide qué hacer y ejecuta. Puede consultar el horario del negocio, revisar disponibilidad y confirmar una cita sin intervención humana.\n\nPara una clínica dental o una peluquería canina, esto significa que el sistema puede manejar el 80% de las conversaciones rutinarias.\n\nEl 20% restante, donde necesitas criterio real, sigue siendo tuyo.\n\nNo es magia. Es automatizar lo repetible para liberar tiempo para lo que sí requiere tu presencia.\n\n¿Qué parte de tu atención diaria se repite más?\n\n#AgentesIA #Automatizacion #IA #NegociosLocales`,tag:'IA',source:'exclusivo',inventado:false,status:'generado',createdAt:now,publishedAt:null},
+    {id:liNewId(),text:`Tengo 22 años y estoy intentando construir un negocio.\n\nNadie me dijo que la parte más difícil no sería técnica.\n\nLa parte técnica tiene documentación, tutoriales, foros. La parte de conseguir el primer cliente, hablar con personas reales y convencerlas de que lo que construiste vale su tiempo: eso no tiene manual.\n\nEstudiar y construir a la vez es posible. Pero exige decidir qué no vas a hacer cada semana.\n\nLo que aprendí este mes: empezar a contactar negocios antes de tener todo perfecto fue la mejor decisión. Los errores del primer contacto me enseñaron más que todos los preparativos.\n\n¿Tuviste que lanzarte antes de estar listo?\n\n#Emprendimiento #22Años #ConnAI #BuildingInPublic`,tag:'Proceso',source:'exclusivo',inventado:false,status:'generado',createdAt:now,publishedAt:null},
+    {id:liNewId(),text:`Una veterinaria tiene tres conversaciones por WhatsApp que se repiten todos los días.\n\n"¿Tienen turnos para mañana?"\n"¿Cuánto cuesta la vacunación?"\n"¿A qué hora cierran?"\n\nTres preguntas. Mismo texto. Treinta veces al día.\n\n¿Cuántas horas a la semana dedica tu equipo a responder lo mismo?\n\nEso no es atención al cliente. Es tiempo que se podría invertir en los casos que realmente necesitan atención.\n\nUn sistema de respuesta automática no descarta a nadie. Responde lo que siempre se responde igual, y deriva cuando hay algo que necesita una persona.\n\nEl problema no es la tecnología. Es saber qué automatizar.\n\n#Veterinaria #Automatizacion #PymesChile #NegociosLocales #IA`,tag:'Negocios',source:'exclusivo',inventado:false,status:'generado',createdAt:now,publishedAt:null},
+    {id:liNewId(),text:`El cold email me enseñó algo que no esperaba.\n\nCuando nadie responde, la primera reacción es pensar que el mensaje está mal.\n\nA veces sí. Pero muchas veces el silencio no es rechazo: es que el problema que describes no les duele lo suficiente hoy.\n\nLo que cambié: paré de intentar convencer y empecé a preguntar. Un correo que termina con "¿Esto es un problema para ti?" genera más respuestas que uno que termina con "nosotros lo resolvemos".\n\nTodavía estoy en proceso. Los números son bajos. Pero cada respuesta, aunque sea un no, me enseña algo sobre cómo hablar del problema.\n\n¿Tienes experiencia con prospección en frío?\n\n#Prospección #Ventas #Emprendimiento #ConnAI`,tag:'Proceso',source:'exclusivo',inventado:false,status:'generado',createdAt:now,publishedAt:null},
+    {id:liNewId(),text:`La automatización no es para empresas grandes.\n\nEs exactamente para el negocio que no tiene un equipo de 10 personas respondiendo mensajes.\n\nUna peluquería canina con 2 personas no puede contratar a alguien solo para WhatsApp. Pero puede implementar un sistema que responda consultas básicas, confirme reservas y envíe recordatorios.\n\nEl costo de la automatización bajó. La complejidad bajó. Lo que no bajó es el volumen de mensajes que reciben los negocios locales.\n\nLa pregunta ya no es "¿podemos permitírnoslo?". La pregunta es "¿cuántos clientes estamos perdiendo por no tenerlo?".\n\n¿Tienes un negocio local? ¿Cuántas consultas por WhatsApp recibes al día?\n\n#Automatizacion #PymesChile #NegociosLocales #IA #Pymes`,tag:'Negocios',source:'exclusivo',inventado:false,status:'generado',createdAt:now,publishedAt:null},
+    {id:liNewId(),text:`Documento el proceso aunque no tenga resultados que mostrar.\n\nHay una presión implícita de publicar solo cuando tienes algo que celebrar. Un cliente nuevo. Una métrica. Un hito.\n\nPero lo que más me enseñó a mí fue ver a alguien construir en tiempo real, con errores incluidos.\n\nEsta semana no cerré nada. Mandé correos, recibí respuestas tibias y cambié el mensaje tres veces.\n\nEso es el proceso. No es espectacular. Pero es honesto.\n\nSi espero tener resultados para empezar a publicar, no publico. Y si no publico, tampoco aprendo a comunicar lo que hago.\n\n¿Publicas tu proceso antes de tener el resultado?\n\n#BuildingInPublic #Emprendimiento #ConnAI #Proceso`,tag:'Proceso',source:'exclusivo',inventado:false,status:'generado',createdAt:now,publishedAt:null},
+    {id:liNewId(),text:`Antes de proponer un sistema de IA a un negocio, hago siempre la misma pregunta.\n\n"¿Cuántos mensajes sin responder tienes en tu WhatsApp en este momento?"\n\nSi la respuesta es "varios" o "no sé", el problema existe.\n\nNo todos los negocios tienen el mismo problema. Algunos tienen un volumen bajo de mensajes y no necesitan automatización. Otros reciben 50 consultas al día y pierden clientes por no poder responder a tiempo.\n\nLa automatización no resuelve todos los problemas. Resuelve el de los negocios con alto volumen de consultas repetidas y equipo insuficiente para cubrirlas.\n\n¿Cómo sabes si tu negocio tiene ese problema? Fácil: si tu equipo lleva el celular del trabajo al baño, lo tiene.\n\n#NegociosLocales #Automatizacion #IA #PymesChile`,tag:'Negocios',source:'exclusivo',inventado:false,status:'generado',createdAt:now,publishedAt:null},
+    {id:liNewId(),text:`Construir ConnAI mientras estoy en la universidad me enseñó a elegir.\n\nNo entre cosas malas y buenas. Entre cosas buenas y mejores.\n\nEstudiar, construir, entrenar, tener una vida: todo es importante. Pero no todo puede ser prioritario al mismo tiempo.\n\nLo que funciona para mí: el domingo defino tres cosas que sí o sí ocurren esa semana. Todo lo demás es secundario.\n\nNo siempre se cumple. Pero sin esa definición, termino la semana movido pero sin avanzar.\n\n¿Cómo priorizas cuando todo parece urgente?\n\n#Emprendimiento #GestiónDelTiempo #ConnAI #Proceso`,tag:'Proceso',source:'exclusivo',inventado:false,status:'generado',createdAt:now,publishedAt:null},
+    {id:liNewId(),text:`¿Por qué las clínicas dentales son uno de los mejores casos para la automatización de atención?\n\nPorque tienen tres características que hacen que el problema sea muy claro:\n\n1. Alto volumen de consultas repetidas (horarios, precios, coberturas de seguros)\n2. Equipo pequeño que ya tiene otras responsabilidades\n3. Citas que se confirman, cancelan y reprograman constantemente\n\nCuando un paciente escribe a las 8 PM para confirmar su cita del día siguiente y nadie responde hasta el otro día, hay fricción. Y la fricción hace que algunos no lleguen.\n\nNo es un problema de tecnología. Es un problema de disponibilidad que la tecnología puede resolver.\n\n¿Trabajas en salud o conoces una clínica? ¿Cómo manejan las consultas fuera de horario?\n\n#ClinicaDental #Automatizacion #IA #PymesChile #NegociosLocales`,tag:'Negocios',source:'exclusivo',inventado:false,status:'generado',createdAt:now,publishedAt:null},
+    {id:liNewId(),text:`El problema de ConnAI no es técnico. Es de comunicación.\n\nConstruir el sistema fue la parte más fácil. La parte difícil es explicarle a un dueño de veterinaria qué es un agente de IA sin que suene a ciencia ficción.\n\nLo que aprendí: no hay que explicar la tecnología. Hay que describir el problema que resuelve.\n\nNo "tenemos un sistema de IA que procesa lenguaje natural". Sino "cuando llegas al lunes con 30 mensajes sin responder del fin de semana, nosotros los respondemos".\n\nEl segundo lo entiende cualquiera. El primero solo lo entiende quien sabe de tecnología.\n\nSi vendes algo que no todo el mundo entiende, ¿cómo lo explicas?\n\n#ConnAI #Comunicación #NegociosLocales #Emprendimiento #IA`,tag:'IA',source:'exclusivo',inventado:false,status:'generado',createdAt:now,publishedAt:null}
+  ];
+  linkedinData._initialVersion=1;
+  saveLinkedIn();
+}
+
+function addToLinkedinPending(s){
+  if(!linkedinData||!cloudCanEdit)return;
+  if(s.pillar==='performance'||s.pillar==='unclassified')return;
+  if(linkedinData.pendingFromVideos.some(p=>p.scriptId===s.id))return;
+  linkedinData.pendingFromVideos.unshift({
+    id:'lpend-'+s.id,
+    scriptId:s.id,
+    hook:s.hook||s.title||'',
+    body:s.body||'',
+    pillar:s.pillar,
+    format:s.format||'',
+    addedAt:new Date().toISOString()
+  });
+  saveLinkedIn();
+}
+
+function weeklySummaryView(){
+  if(!userData)return '';
+  const now=new Date();
+  const fp=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Santiago',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now);
+  const y=Number(fp.find(p=>p.type==='year').value),mo=Number(fp.find(p=>p.type==='month').value)-1,d=Number(fp.find(p=>p.type==='day').value);
+  const loc=new Date(y,mo,d),dow=loc.getDay(),toMon=(dow+6)%7;
+  const mon=new Date(loc);mon.setDate(d-toMon);
+  const sun=new Date(mon);sun.setDate(mon.getDate()+6);
+  const ws=mon.toISOString().slice(0,10),we=sun.toISOString().slice(0,10);
+  const publishedVideos=new Set();
+  for(const v of (userData.uploadedVideos||[])){const dt=(v.publishedAt||v.date||'').slice(0,10);if(dt>=ws&&dt<=we)publishedVideos.add(String(v.instagramId||v.id))}
+  for(const m of (userData.metrics||[])){const dt=(m.date||'').slice(0,10);if(dt>=ws&&dt<=we)publishedVideos.add(String(m.instagramId||m.id))}
+  const vidCount=publishedVideos.size;
+  let liCount=0;
+  if(linkedinData){for(const p of linkedinData.posts){if(p.status==='publicado'&&p.publishedAt){const dt=p.publishedAt.slice(0,10);if(dt>=ws&&dt<=we)liCount++}}}
+  const vidNeed=Math.max(0,5-vidCount),liNeed=Math.max(0,6-liCount),done=vidNeed===0&&liNeed===0;
+  const faltaStr=done?'':[vidNeed>0?`<b>${vidNeed} video${vidNeed!==1?'s':''}</b>`:null,liNeed>0?`<b>${liNeed} post${liNeed!==1?'s':''} en LinkedIn</b>`:null].filter(Boolean).join(' y ');
+  return `<div class="weekly-summary${done?' weekly-done':''}"><span class="weekly-label">ESTA SEMANA</span>${done?'<span class="weekly-ok">¡Todo publicado esta semana!</span>':`<span>Te falta: ${faltaStr}</span>`}<small>${ws} → ${we} · ${vidCount}/5 videos · ${liCount}/6 posts LI</small></div>`;
+}
+
+function linkedinView(){
+  if(!cloudCanEdit)return `<section class="view-panel li-panel"><p class="empty-state">Habilita la edición para acceder al sistema LinkedIn.</p></section>`;
+  if(!linkedinData)return `<section class="view-panel li-panel"><p class="empty-state">Cargando datos de LinkedIn…</p></section>`;
+  const tabs=['generados','elegidos','descartados','publicados'];
+  const counts={};for(const t of tabs)counts[t]=(linkedinData.posts||[]).filter(p=>p.status===t).length;
+  const tabsHtml=tabs.map(t=>`<button class="li-tab${linkedinTab===t?' selected':''}" data-li-tab="${esc(t)}">${t.charAt(0).toUpperCase()+t.slice(1)} (${counts[t]})</button>`).join('');
+  const posts=(linkedinData.posts||[]).filter(p=>p.status===linkedinTab).sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
+  const postsHtml=posts.length?posts.map(p=>{
+    const badge=p.inventado?'<span class="li-inv-badge">⚠ INVENTADO — revisar antes de publicar</span>':'';
+    const pubDate=p.publishedAt?`<small class="li-pub-date">Publicado ${p.publishedAt.slice(0,10)}</small>`:'';
+    const srcTag=p.source&&p.source!=='exclusivo'?`<span class="li-source-tag">${esc(p.source)}</span>`:'';
+    return `<article class="li-post${p.inventado?' li-inventado':''}"><div class="li-post-head"><span class="li-tag">${esc(p.tag||'')}</span>${srcTag}${badge}${pubDate}</div><pre class="li-post-text" data-li-id="${esc(p.id)}">${esc(p.text)}</pre><div class="li-post-actions">${linkedinTab!=='publicados'?`<button class="li-edit" data-li-id="${esc(p.id)}">Editar</button>`:''}${linkedinTab==='generados'?`<button class="li-move" data-li-id="${esc(p.id)}" data-status="elegidos">Elegir</button>`:''}${linkedinTab==='elegidos'?`<button class="li-move" data-li-id="${esc(p.id)}" data-status="generados">↩ Generados</button><button class="li-publish" data-li-id="${esc(p.id)}">Marcar publicado</button>`:''}${linkedinTab!=='descartados'&&linkedinTab!=='publicados'?`<button class="li-move li-discard" data-li-id="${esc(p.id)}" data-status="descartados">Descartar</button>`:''}${linkedinTab==='descartados'?`<button class="li-move" data-li-id="${esc(p.id)}" data-status="generados">Restaurar</button>`:''}${linkedinTab!=='publicados'?`<button class="li-copy" data-li-id="${esc(p.id)}">Copiar</button>`:''}<button class="li-delete" data-li-id="${esc(p.id)}">×</button></div></article>`;
+  }).join(''):`<p class="empty-state">No hay posts en ${linkedinTab}.</p>`;
+  const pending=linkedinData.pendingFromVideos||[];
+  const pendingHtml=pending.length?`<div class="li-section"><h3>Posts por escribir <span class="li-section-count">(de videos grabados)</span></h3><div class="li-pending-list">${pending.map(p=>`<div class="li-pending-item"><div><span class="li-tag">${esc(p.pillar)}</span> <b>${esc((p.hook||'').slice(0,100))}</b></div><button class="li-dismiss-pending" data-pend-id="${esc(p.id)}">Descartar</button></div>`).join('')}</div></div>`:'' ;
+  const news=(linkedinData.hermesNews||[]).slice(0,15);
+  const newsHtml=`<div class="li-section"><h3>Noticias Hermes</h3>${news.length?news.map(n=>`<div class="li-news-item${n.usedInPost?' li-news-used':''}"><div class="li-news-info"><a href="${esc(n.link)}" target="_blank" rel="noopener">${esc(n.title)}</a>${n.tag?`<span class="li-source-tag">${esc(n.tag)}</span>`:''}</div>${n.usedInPost?'<span class="li-used-badge">usada</span>':''}<small>${(n.receivedAt||'').slice(0,10)}</small></div>`).join(''):'<p class="empty-state">Sin noticias de Hermes.</p>'}</div>`;
+  const analysis=linkedinData.analysis||[];
+  const analysisHtml=`<div class="li-section"><h3>Análisis de posts</h3>${analysis.slice(0,8).map(a=>`<div class="li-analysis-item"><small>${esc(a.publishedAt||'')}</small><b>${esc((a.postText||'').slice(0,80))}</b><p>${esc(a.learnings||'')}</p></div>`).join('')||'<p class="empty-state">Registra aprendizajes de tus posts publicados.</p>'}<div class="li-analysis-add"><input id="liAnalysisDate" type="date"><input id="liAnalysisPost" placeholder="Resumen del post"><input id="liAnalysisLearning" placeholder="Aprendizaje"><button id="liSaveAnalysis">Guardar</button></div></div>`;
+  return `<section class="view-panel li-panel"><div class="li-header"><h2>LinkedIn</h2><button class="button button-lime" id="liAddPost">+ Nuevo post</button></div><div class="li-tabs">${tabsHtml}</div><div class="li-posts">${postsHtml}</div>${pendingHtml}${newsHtml}${analysisHtml}</section>`;
+}
+
+function wireLinkedIn(){
+  if(!linkedinData)return;
+  $$('.li-tab').forEach(b=>b.onclick=()=>{linkedinTab=b.dataset.liTab;renderView()});
+  $$('.li-copy').forEach(b=>b.onclick=()=>{
+    const p=linkedinData?.posts?.find(x=>x.id===b.dataset.liId);if(!p)return;
+    if(p.inventado&&!confirm('⚠ Este post está marcado como INVENTADO. ¿Confirmás que lo revisaste?'))return;
+    const copy=txt=>{navigator.clipboard?.writeText(txt).then(()=>notify('Texto copiado.')).catch(()=>{const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();notify('Texto copiado.')})};
+    copy(p.text);
+  });
+  $$('.li-move').forEach(b=>b.onclick=()=>{
+    const p=linkedinData?.posts?.find(x=>x.id===b.dataset.liId);if(!p)return;
+    p.status=b.dataset.status;saveLinkedIn();renderView();
+  });
+  $$('.li-publish').forEach(b=>b.onclick=()=>{
+    const p=linkedinData?.posts?.find(x=>x.id===b.dataset.liId);if(!p)return;
+    if(p.inventado&&!confirm('⚠ Este post está marcado como INVENTADO. ¿Confirmás que lo revisaste?'))return;
+    p.status='publicados';p.publishedAt=new Date().toISOString();saveLinkedIn();renderView();notify('Post marcado como publicado.');
+  });
+  $$('.li-edit').forEach(b=>b.onclick=()=>{
+    const p=linkedinData?.posts?.find(x=>x.id===b.dataset.liId);if(!p)return;
+    const pre=document.querySelector(`.li-post-text[data-li-id="${CSS.escape(p.id)}"]`);if(!pre)return;
+    const ta=document.createElement('textarea');ta.className='li-edit-area';ta.value=p.text;ta.rows=10;
+    pre.replaceWith(ta);ta.focus();
+    const done=()=>{p.text=ta.value;const np=document.createElement('pre');np.className='li-post-text';np.dataset.liId=p.id;np.textContent=p.text;ta.replaceWith(np);saveLinkedIn();notify('Post guardado.')};
+    ta.addEventListener('blur',done);
+  });
+  $$('.li-delete').forEach(b=>b.onclick=()=>{
+    if(!confirm('¿Eliminar este post?'))return;
+    linkedinData.posts=linkedinData.posts.filter(x=>x.id!==b.dataset.liId);saveLinkedIn();renderView();
+  });
+  $('#liAddPost')?.addEventListener('click',()=>{
+    const text=prompt('Texto del nuevo post:');if(!text?.trim())return;
+    const tag=prompt('Etiqueta (IA / Negocios / Proceso):','');
+    linkedinData.posts.unshift({id:liNewId(),text:text.trim(),tag:tag||'',summary:'',source:'exclusivo',inventado:false,status:'generado',createdAt:new Date().toISOString(),publishedAt:null});
+    saveLinkedIn();renderView();notify('Post agregado.');
+  });
+  $$('.li-dismiss-pending').forEach(b=>b.onclick=()=>{
+    linkedinData.pendingFromVideos=linkedinData.pendingFromVideos.filter(x=>x.id!==b.dataset.pendId);
+    saveLinkedIn();renderView();
+  });
+  $('#liSaveAnalysis')?.addEventListener('click',()=>{
+    const date=$('#liAnalysisDate')?.value;
+    const postText=$('#liAnalysisPost')?.value?.trim();
+    const learning=$('#liAnalysisLearning')?.value?.trim();
+    if(!postText||!learning){notify('Completa al menos el post y el aprendizaje.');return}
+    linkedinData.analysis.unshift({id:liNewId(),publishedAt:date||new Date().toISOString().slice(0,10),postText,learnings:learning,addedAt:new Date().toISOString()});
+    saveLinkedIn();renderView();notify('Análisis guardado.');
+  });
 }
