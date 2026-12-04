@@ -532,3 +532,13 @@
 .ctv-guion-mlabel{display:flex;flex-direction:column;gap:6px;font:8px var(--mono);letter-spacing:.8px;color:#88897e;text-transform:uppercase}
 .ctv-guion-minput,.ctv-guion-mtextarea{background:#11120f;color:var(--text);border:1px solid #3b3c34;padding:10px;font:13px var(--sans);outline:none;resize:vertical;width:100%;box-sizing:border-box}
 .ctv-guion-minput:focus,.ctv-guion-mtextarea:focus{border-color:var(--lime)}
+
+/* Floating idea panel - right drawer */
+.ctv-idea-panel{position:fixed;right:0;top:0;bottom:0;width:300px;background:#1a1b16;border-left:1px solid #3b3c34;z-index:200;overflow-y:auto;padding:20px 18px 24px;display:flex;flex-direction:column;gap:12px;box-shadow:-6px 0 24px #0005}
+.ctv-idea-panel-close{position:absolute;top:12px;right:14px;background:none;border:none;color:#88897e;font-size:20px;cursor:pointer;padding:0;line-height:1;flex-shrink:0}
+.ctv-idea-panel-close:hover{color:var(--lime)}
+.ctv-idea-panel-title{font-size:13px;font-weight:600;color:var(--text);line-height:1.4;padding-right:28px;margin-top:4px}
+.ctv-idea-panel-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ctv-idea-panel-actions button{padding:4px 8px;background:#2a2b25;border:1px solid #3a3b33;color:#88897e;font-size:9px;cursor:pointer;font-family:var(--mono)}
+.ctv-idea-panel-actions button:hover{color:var(--lime);border-color:var(--lime)}
+.ctv-idea-panel-hr{border:none;border-top:1px solid #2e2f28;margin:2px 0}
