@@ -344,3 +344,56 @@
 .brand-settings-panel{width:min(720px,100%);max-height:90vh;overflow-y:auto;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:0 0 20px}
 .brand-settings-panel .view-panel{border:0;background:transparent}
 .brand-settings-close{display:block;margin:10px auto 0;min-width:140px}
+
+/* ── Árbol de contenido ──────────────────────────────── */
+.ct-wrap{background:#1a1b16;border:1px solid var(--line);padding:24px;margin-bottom:22px}
+.ct-header{margin-bottom:16px}.ct-header h2{font-size:18px;margin:0 0 4px}.ct-header small{font-size:11px;color:#9a9b8f}.ct-weekly{display:block;font-size:11px;color:#9a9b8f;margin-top:3px}
+.ct-pillars{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.ct-pillar{background:#20211c;border:1px solid #34352d;overflow:hidden}
+.ct-pillar-bar{display:flex;align-items:center;gap:8px;padding:11px 14px;cursor:pointer;user-select:none}
+.ct-pillar-bar:hover{background:#262720}
+.ct-pillar-featured .ct-pillar-bar{border-left:3px solid var(--lime)}
+.ct-pillar-featured .ct-pillar-bar b{color:var(--lime)}
+.ct-pillar-toggle{border:0;background:none;color:inherit;font:inherit;cursor:pointer;flex:1;text-align:left;padding:0}
+.ct-pillar-body{padding:0 0 8px}
+.ct-sub{border-top:1px solid #2a2b25}
+.ct-sub-bar{display:flex;align-items:center;gap:8px;padding:7px 14px;font-size:11px;font-weight:600;color:#c8c9bc}
+.ct-angles{padding:0 0 4px}
+.ct-angle{border-top:1px solid #262820;position:relative}
+.ct-angle-bar{display:flex;align-items:center;gap:7px;padding:6px 12px 6px 28px;cursor:pointer}
+.ct-angle-bar:hover{background:#252620}
+.ct-angle-toggle{border:0;background:none;color:#a4a598;font-size:11px;cursor:pointer;flex:1;text-align:left;padding:0;line-height:1.4}
+.ct-reserved{font:8px var(--mono);color:#8a7a52;background:#2a2518;border:1px solid #4a3e28;padding:2px 5px;border-radius:99px;flex-shrink:0}
+.ct-idea-count{font:9px var(--mono);color:#72736a;flex-shrink:0}
+.ct-ideas{padding:6px 12px 8px 28px;background:#191a15}
+.ct-idea{display:flex;align-items:center;gap:7px;padding:4px 0;border-bottom:1px solid #232420;font-size:11px}
+.ct-idea:last-of-type{border-bottom:0}
+.ct-idea-text{flex:1;color:#c0c1b5;line-height:1.4}
+.ct-idea-actions{display:flex;gap:4px;flex-shrink:0}
+.ct-state{border:1px solid #34352d;background:#1a1b16;color:#9a9b8f;font-size:9px;padding:2px 6px;cursor:pointer;border-radius:2px;white-space:nowrap}
+.ct-state-grabada{color:#88a456;border-color:#3d5020}
+.ct-state-publicada{color:var(--lime);border-color:#507028}
+.ct-to-hooks{border:0;background:none;color:#88a456;font-size:9px;cursor:pointer;padding:2px 4px}
+.ct-to-hooks:hover{color:var(--lime)}
+.ct-hooks-badge{font:9px var(--mono);color:#507028;padding:2px 5px}
+.ct-idea-move{border:0;background:none;color:#55564e;font-size:11px;cursor:pointer;padding:2px 3px;line-height:1}
+.ct-idea-move:hover{color:var(--lime)}
+.ct-del-idea{border:0;background:none;color:#55564e;font-size:12px;cursor:pointer;padding:2px 4px;line-height:1}
+.ct-del-idea:hover{color:#f97316}
+.ct-add-idea-row{display:flex;gap:6px;margin-top:6px}
+.ct-add-idea-input{flex:1;background:#141510;border:1px solid #34352d;color:var(--text);font-size:11px;padding:4px 8px;outline:none}
+.ct-add-idea-input:focus{border-color:var(--lime)}
+.ct-add-idea-btn{border:1px solid #34352d;background:#1a1b16;color:#88897e;font-size:11px;padding:4px 10px;cursor:pointer}
+.ct-add-idea-btn:hover{border-color:var(--lime);color:var(--lime)}
+.ct-paste-box{width:100%;background:#111210;border:1px dashed #2d2e28;color:#a4a598;font-size:10px;padding:6px 8px;margin-top:6px;resize:vertical;line-height:1.5}
+.ct-paste-box:focus{outline:none;border-color:var(--lime)}
+.ct-row-actions{display:flex;gap:3px;margin-left:auto;flex-shrink:0}
+.ct-pillar-bar:not(:hover) .ct-row-actions,.ct-sub-bar:not(:hover) .ct-row-actions,.ct-angle-bar:not(:hover) .ct-row-actions{opacity:0}
+.ct-row-actions button{border:1px solid #34352d;background:#1a1b16;color:#72736a;font-size:9px;padding:2px 6px;cursor:pointer;border-radius:2px;white-space:nowrap}
+.ct-row-actions button:hover{border-color:var(--lime);color:var(--lime)}
+.ct-add-sub,.ct-add-angle{border:0;background:none;color:#65665c;font-size:10px;padding:5px 14px;cursor:pointer;display:block}
+.ct-add-sub:hover,.ct-add-angle:hover{color:var(--lime)}
+.ct-undo-bar{padding:7px 12px;background:#2a2518;border:1px solid #4a3e28;color:#e0c87a;font-size:11px;display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.ct-undo-bar button{border:0;background:none;color:var(--lime);font-size:11px;cursor:pointer;text-decoration:underline}
+@media(max-width:900px){.ct-pillars{grid-template-columns:1fr}}
+@media(max-width:640px){.ct-wrap{padding:14px}.ct-angle-bar{padding:6px 10px 6px 22px}.ct-ideas{padding:5px 10px 8px 22px}}
