@@ -371,7 +371,7 @@ function contentTreeView(){
   const totIdeas=ct.pillars.reduce((n,p)=>n+p.subpillars.reduce((m,s)=>m+s.angles.reduce((k,a)=>k+a.ideas.length,0),0),0);
   const legend=`<div class="ctv-legend"><span><i class="ctv-lc ctv-fill-empty"></i>Pendiente</span><span><i class="ctv-lc ctv-fill-half"></i>Grabada/parcial</span><span><i class="ctv-lc ctv-fill-full"></i>Publicada</span><span><i class="ctv-lc ctv-fill-empty ctv-selected"></i>Seleccionado</span></div>`;
   const modeTabs=`<div class="ctv-mode-tabs"><button class="ctv-mode-tab${mode==='instagram'?' ctv-mode-active':''}" id="ctvModeIg">Instagram</button><button class="ctv-mode-tab${mode==='linkedin'?' ctv-mode-active':''}" id="ctvModeLi">LinkedIn</button></div>`;
-  const weekly=mode==='linkedin'?`<small class="ct-weekly">Modo LinkedIn: <b>IA · Negocios · Proceso</b></small>`:`<small class="ct-weekly">Distribución: <b>3 piezas IA+Negocios</b> · <b>2 Deporte+Proceso</b></small>`;
+  const weekly=mode==='linkedin'?'':`<small class="ct-weekly">Distribución: <b>3 piezas IA+Negocios</b> · <b>2 Deporte+Proceso</b></small>`;
   return `<div class="ctv-wrap"><div class="ctv-header"><h2>Estructura de contenido <small>(${totAngles} ángulos · ${totIdeas} ideas)</small></h2>${weekly}<button class="ctv-sort-btn" id="ctvSortBtn" title="Volver al orden automático">↺ Restablecer</button>${legend}</div>${modeTabs}${undoBar}${panel}<div class="ctv-tree" id="ctvTree"><svg class="ctv-svg" id="ctvSvg" aria-hidden="true"></svg><div class="ctv-levels" id="ctvLevels">${levels.join('')}</div></div></div>`;
 }
 function showIdeaPanel(idea,angle,sub,pillar,ct){
