@@ -20,6 +20,7 @@ const BRAND_BASE_GROUPS=[
 const BRAND_PROFILE_FIELDS=['identity','purpose','audience','startingAudience','ownerAudience','offer','linkedin','story','saas','pillars','aiExperience','voice','hookFrameworks','formats','cadence','stories','metrics','boundaries','workflow','updates'];
 let userData=null,activeView='metrics',contentTab='hooks',toastTimer=null,dataKey=null,readyFormatFilter='all',hookUiState={pillars:[],formats:[]};
 let cloudReady=false,cloudCanEdit=false,cloudRevision='',cloudSaveTimer=null,cloudSyncTimer=null,cloudSaving=false,lastLocalChange=0;
+let _dragState=null,_treeDragInited=false,_lastClickWasDrag=false;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const localDate=()=>new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
@@ -229,7 +230,7 @@ const STORY_IDEAS=[
  {pillar:'mindset',title:'Hacerlo aunque todavía tengas dudas',description:'Comparte una acción pequeña que diste sin sentirte completamente preparado y qué aprendiste al hacerla.'}
 ];
 function storyIdeas(){const pool=[...STORY_IDEAS];for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}return pool.slice(0,4)}
-function newsView(){const all=userData.news||[],list=all.filter(n=>n.titleEs?.trim());const status=userData.newsFetchedAt?`Última actualización: ${new Date(userData.newsFetchedAt).toLocaleString('es-CL')}${all.length>list.length?` · ${all.length-list.length} titular(es) sin traducción se ocultaron.`:''}`:'Todavía no hay noticias cargadas.';return `<section class="view-panel"><div class="news-title"><div><p class="eyebrow">NOTICIAS CON IMPACTO · POLÍTICA · EMPRESAS · VIDA Y TRABAJO</p><h2>Radar de inteligencia artificial</h2><p class="subcopy">Noticias para explicar qué pasó, quién se ve afectado y por qué le importa a alguien que emprende. Incluye movimientos de gobiernos y empresas, conflictos, regulación y usos de IA que cambian el trabajo o los negocios. Títulos en español; abre la fuente para revisar el contexto.</p></div><button class="button button-outline" id="refreshNews">Actualizar noticias ↻</button></div><p id="newsStatus" class="muted-intro">${status}</p><div class="news-list">${list.slice(0,24).map(n=>`<article class="news-card"><div class="news-meta"><span class="pillar-pill">${esc(n.source||'IA')}</span><time>${esc(n.date||'')}</time></div><h3><a href="${esc(n.url)}" target="_blank" rel="noopener">${esc(n.titleEs)}</a></h3><p>${esc(n.summary||'Abre la fuente para revisar qué ocurrió y los detalles confirmados.')}</p><p class="news-angle"><b>En simple:</b> ${esc(n.angle||'Qué pasó, por qué importa fuera del mundo técnico y qué debería entender alguien que emprende.')}</p></article>`).join('')||'<p class="empty-state">No hay titulares relevantes cargados. Pulsa “Actualizar noticias” para buscar novedades.</p>'}</div><div class="news-sources"><b>Fuentes y señales</b><span>OpenAI · Anthropic · Google AI</span><span>Medios y fuentes públicas vía Google News RSS</span></div></section>`}
+function newsView(){const all=userData.news||[],list=all.filter(n=>n.titleEs?.trim());const status=userData.newsFetchedAt?`Última actualización: ${new Date(userData.newsFetchedAt).toLocaleString('es-CL')}${all.length>list.length?` · ${all.length-list.length} titular(es) sin traducción se ocultaron.`:''}`:'Todavía no hay noticias cargadas.';return `<section class="view-panel"><div class="news-title"><div><p class="eyebrow">NOTICIAS CON IMPACTO · POLÍTICA · EMPRESAS · VIDA Y TRABAJO</p><h2>Radar de inteligencia artificial</h2><p class="subcopy">Noticias para explicar qué pasó, quién se ve afectado y por qué le importa a alguien que emprende. Incluye movimientos de gobiernos y empresas, conflictos, regulación y usos de IA que cambian el trabajo o los negocios. Títulos en español; abre la fuente para revisar el contexto.</p></div><button class="button button-outline" id="refreshNews">Actualizar noticias ↻</button></div><p id="newsStatus" class="muted-intro">${status}</p><div class="news-list">${list.slice(0,24).map(n=>`<article class="news-card"><div class="news-meta"><span class="pillar-pill">${esc(n.source||'IA')}</span><time>${esc(n.date||'')}</time></div><h3><a href="${esc(n.url)}" target="_blank" rel="noopener">${esc(n.titleEs)}</a></h3><p>${esc(n.summary||'Abre la fuente para revisar qué ocurrió y los detalles confirmados.')}</p><p class="news-angle"><b>En simple:</b> ${esc(n.angle||'Qué pasó, por qué importa fuera del mundo técnico y qué debería entender alguien que emprende.')}</p></article>`).join('')||'<p class="empty-state">No hay titulares relevantes cargados. Pulsa “Actualizar noticias" para buscar novedades.</p>'}</div><div class="news-sources"><b>Fuentes y señales</b><span>OpenAI · Anthropic · Google AI</span><span>Medios y fuentes públicas vía Google News RSS</span></div></section>`}
 function monthKey(value){try{const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Santiago',year:'numeric',month:'2-digit'}).formatToParts(new Date(value));return `${parts.find(x=>x.type==='year')?.value}-${parts.find(x=>x.type==='month')?.value}`}catch{return ''}}
 function monthlyVideoGoal(){const now=new Date(),parts=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Santiago',year:'numeric',month:'2-digit'}).formatToParts(now),year=Number(parts.find(x=>x.type==='year')?.value),month=Number(parts.find(x=>x.type==='month')?.value);return new Date(year,month,0).getDate()*3}
 function monthlyVideoCount(){const month=monthKey(Date.now());return new Set((userData.uploadedVideos||[]).filter(v=>monthKey(v.publishedAt||v.date)===month&&(v.isReel===true||v.mediaProductType==='REELS'||v.media_product_type==='REELS')).map(v=>String(v.instagramId||v.id))).size}
@@ -241,7 +242,7 @@ function sumAvailable(items,k){const got=items.filter(m=>available(m,k));return 
 function numberText(n){return n===null||n===undefined?'—':Number(n).toLocaleString('es-CL')}
 function median(numbers){const a=numbers.filter(Number.isFinite).sort((x,y)=>x-y);if(!a.length)return 0;const m=Math.floor(a.length/2);return a.length%2?a[m]:(a[m-1]+a[m])/2}
 function recomputePerformance(){autoLinkMetrics();const ms=userData.metrics||[],values=ms.filter(m=>available(m,"views")).map(m=>Number(m.views)).sort((a,b)=>a-b),mid=values.length?median(values):0;for(const m of ms){if(m.performanceLabel==="manual")continue;const v=Number(m.views)||0;m.performanceLabel=!values.length?"normal":v>=mid*1.6?"winner":v>=mid*1.15?"promising":v<mid*.55?"low":"normal";if(!m.hypothesis&&m.performanceLabel==="winner")m.hypothesis="Hipótesis: superó tu mediana; necesitamos más videos comparables para confirmar qué elemento causó el resultado."}}
-function metricsView(){refreshHypotheses();const _wsHtml=weeklySummaryView();const _ctHtml=contentTreeView();const all=getMetrics(),ms=metricWindow(),views=sumAvailable(ms,'views'),reach=sumAvailable(ms,'reach'),followers=sumAvailable(ms,'followersGained'),comments=sumAvailable(ms,'comments'),hasFollowers=followers.count>0,sorted=[...ms].sort((a,b)=>(Number(b.views)||0)-(Number(a.views)||0)),mid=median(ms.filter(m=>available(m,'views')).map(m=>Number(m.views))),above=ms.filter(m=>available(m,'views')&&Number(m.views)>=mid).length,windowValue=String(userData.metricWindow??15);return _wsHtml+_ctHtml+`<section class=”view-panel metrics-dashboard”><div class=”metrics-toolbar”><div class=”period-control”><span>PERIODO</span><select id=”metricWindow”><option value=”15” ${windowValue==='15'?'selected':''}>Últimos 15 días</option><option value=”30” ${windowValue==='30'?'selected':''}>Últimos 30 días</option><option value=”90” ${windowValue==='90'?'selected':''}>Últimos 90 días</option><option value=”0” ${windowValue==='0'?'selected':''}>Todo el historial</option></select></div><div class=”ig-connect”><span class=”api-badge” id=”igStatus”>CONECTANDO</span><span id=”igMessage”>@benjaromerozl</span><button class=”button button-outline” id=”connectIg”>Actualizar conexión</button><button class=”button button-lime” id=”syncInstagram”>Sincronizar ahora ↻</button></div></div><div class=”metric-cards focus-metrics”><div class=”metric-summary primary”><span>VISTAS</span><b>${numberText(views.value)}</b><small>${views.count?`${views.count} publicaciones`:''}</small></div><div class=”metric-summary primary”><span>ALCANCE</span><b>${numberText(reach.value)}</b><small>${reach.count?`${reach.count} publicaciones`:''}</small></div><div class=”metric-summary”><span>SEGUIDORES ATRIBUIDOS</span><b>${hasFollowers?numberText(followers.value):'—'}</b><small>${hasFollowers?`${followers.count} publicaciones`:'Meta no entrega este dato por Reel'}</small></div><div class=”metric-summary”><span>COMENTARIOS</span><b>${numberText(comments.value)}</b><small>${comments.count?`${comments.count} publicaciones`:''}</small></div></div>${contentCalendarView()}<div class=”performance-note”><div class=”performance-icon”>↗</div><div><b>${ms.length?`${above} de ${ms.length} publicaciones igualan o superan tu mediana de vistas`: 'Tus resultados aparecerán al sincronizar Instagram'}</b><p>${ms.length?`Tu mediana en este periodo es ${numberText(mid)} vistas por publicación. Compara ideas y temas con tus propios resultados.`:'Sincroniza tu cuenta para empezar a comparar con tu propio historial.'}</p></div></div><div class=”top-videos-heading”><h3>Tus publicaciones más vistas</h3><span>${ms.length} en el periodo · ${all.length} en total</span></div><div class=”table-wrap”><table class=”metric-table”><thead><tr><th>PUBLICACIÓN</th><th>FECHA</th><th>VISTAS</th><th>ALCANCE</th><th>COMENTARIOS</th><th>PILAR</th></tr></thead><tbody>${sorted.slice(0,40).map(m=>`<tr><td><a class=”post-link” href=”${esc(m.permalink||'#')}” target=”_blank” rel=”noopener”>${esc(m.title||'Reel sin título')}</a></td><td>${esc(m.date||'—')}</td><td>${numberText(available(m,'views')?m.views:null)}</td><td>${numberText(available(m,'reach')?m.reach:null)}</td><td>${numberText(available(m,'comments')?m.comments:null)}</td><td><select class=”metric-pillar” data-metric-pillar=”${esc(m.id)}”><option value=”unclassified” ${(!m.pillar||m.pillar==='unclassified')?'selected':''}>Sin pilar</option>${Object.entries(PILLARS).filter(([k])=>k!=='unclassified').map(([k,v])=>`<option value=”${k}” ${m.pillar===k?'selected':''}>${esc(v)}</option>`).join('')}</select></td></tr>`).join('')||'<tr><td colspan=”6”>No hay publicaciones para este periodo. Sincroniza Instagram.</td></tr>'}</tbody></table></div><p class=”muted-intro metrics-foot”>Pilar en blanco significa que la publicación no se creó desde este sistema o todavía no la has clasificado. Las métricas no disponibles se muestran como “—“, no como cero. ${userData.lastIgSync?`Sincronizado ${new Date(userData.lastIgSync).toLocaleString('es-CL')}.`:''}</p><div id=”metricMessage” class=”form-message” aria-live=”polite”></div></section>`}
+function metricsView(){refreshHypotheses();const _wsHtml=weeklySummaryView();const _ctHtml=contentTreeView();const all=getMetrics(),ms=metricWindow(),views=sumAvailable(ms,'views'),reach=sumAvailable(ms,'reach'),followers=sumAvailable(ms,'followersGained'),comments=sumAvailable(ms,'comments'),hasFollowers=followers.count>0,sorted=[...ms].sort((a,b)=>(Number(b.views)||0)-(Number(a.views)||0)),mid=median(ms.filter(m=>available(m,'views')).map(m=>Number(m.views))),above=ms.filter(m=>available(m,'views')&&Number(m.views)>=mid).length,windowValue=String(userData.metricWindow??15);return _wsHtml+_ctHtml+`<section class="view-panel metrics-dashboard"><div class="metrics-toolbar"><div class="period-control"><span>PERIODO</span><select id="metricWindow"><option value="15" ${windowValue==='15'?'selected':''}>Últimos 15 días</option><option value="30" ${windowValue==='30'?'selected':''}>Últimos 30 días</option><option value="90" ${windowValue==='90'?'selected':''}>Últimos 90 días</option><option value="0" ${windowValue==='0'?'selected':''}>Todo el historial</option></select></div><div class="ig-connect"><span class="api-badge" id="igStatus">CONECTANDO</span><span id="igMessage">@benjaromerozl</span><button class="button button-outline" id="connectIg">Actualizar conexión</button><button class="button button-lime" id="syncInstagram">Sincronizar ahora ↻</button></div></div><div class="metric-cards focus-metrics"><div class="metric-summary primary"><span>VISTAS</span><b>${numberText(views.value)}</b><small>${views.count?`${views.count} publicaciones`:''}</small></div><div class="metric-summary primary"><span>ALCANCE</span><b>${numberText(reach.value)}</b><small>${reach.count?`${reach.count} publicaciones`:''}</small></div><div class="metric-summary"><span>SEGUIDORES ATRIBUIDOS</span><b>${hasFollowers?numberText(followers.value):'—'}</b><small>${hasFollowers?`${followers.count} publicaciones`:'Meta no entrega este dato por Reel'}</small></div><div class="metric-summary"><span>COMENTARIOS</span><b>${numberText(comments.value)}</b><small>${comments.count?`${comments.count} publicaciones`:''}</small></div></div>${contentCalendarView()}<div class="performance-note"><div class="performance-icon">↗</div><div><b>${ms.length?`${above} de ${ms.length} publicaciones igualan o superan tu mediana de vistas`: 'Tus resultados aparecerán al sincronizar Instagram'}</b><p>${ms.length?`Tu mediana en este periodo es ${numberText(mid)} vistas por publicación. Compara ideas y temas con tus propios resultados.`:'Sincroniza tu cuenta para empezar a comparar con tu propio historial.'}</p></div></div><div class="top-videos-heading"><h3>Tus publicaciones más vistas</h3><span>${ms.length} en el periodo · ${all.length} en total</span></div><div class="table-wrap"><table class="metric-table"><thead><tr><th>PUBLICACIÓN</th><th>FECHA</th><th>VISTAS</th><th>ALCANCE</th><th>COMENTARIOS</th><th>PILAR</th></tr></thead><tbody>${sorted.slice(0,40).map(m=>`<tr><td><a class="post-link" href="${esc(m.permalink||'#')}" target="_blank" rel="noopener">${esc(m.title||'Reel sin título')}</a></td><td>${esc(m.date||'—')}</td><td>${numberText(available(m,'views')?m.views:null)}</td><td>${numberText(available(m,'reach')?m.reach:null)}</td><td>${numberText(available(m,'comments')?m.comments:null)}</td><td><select class="metric-pillar" data-metric-pillar="${esc(m.id)}"><option value="unclassified" ${(!m.pillar||m.pillar==='unclassified')?'selected':''}>Sin pilar</option>${Object.entries(PILLARS).filter(([k])=>k!=='unclassified').map(([k,v])=>`<option value="${k}" ${m.pillar===k?'selected':''}>${esc(v)}</option>`).join('')}</select></td></tr>`).join('')||'<tr><td colspan="6">No hay publicaciones para este periodo. Sincroniza Instagram.</td></tr>'}</tbody></table></div><p class="muted-intro metrics-foot">Pilar en blanco significa que la publicación no se creó desde este sistema o todavía no la has clasificado. Las métricas no disponibles se muestran como "—", no como cero. ${userData.lastIgSync?`Sincronizado ${new Date(userData.lastIgSync).toLocaleString('es-CL')}.`:''}</p><div id="metricMessage" class="form-message" aria-live="polite"></div></section>`}
 function wireView(){
   $$('.side-link').forEach(b=>b.onclick=()=>setView(b.dataset.view));
   $$('.content-tab').forEach(b=>b.onclick=()=>{contentTab=b.dataset.contentTab;if(contentTab==='stories')renderStoriesCache();renderView()});
@@ -356,7 +357,7 @@ function contentTreeView(){
   levels.push(`<div class="ctv-level ctv-level-pillars">${ct.pillars.map(p=>node(p.id,p.name,aggFill(p.subpillars.flatMap(s=>s.angles.flatMap(a=>a.ideas))),sel.pillarId===p.id,'ctv-node-pillar',ICONS[p.id]||'',`data-pillar="${esc(p.id)}"`)).join('')}</div>`);
   if(selPillar)levels.push(`<div class="ctv-level ctv-level-subs">${selPillar.subpillars.map(s=>node(s.id,s.name,aggFill(s.angles.flatMap(a=>a.ideas)),sel.subId===s.id,'ctv-node-sub','',`data-sub="${esc(s.id)}" data-pillar="${esc(selPillar.id)}"`)).join('')}</div>`);
   if(selSub)levels.push(`<div class="ctv-level ctv-level-angles">${selSub.angles.map(a=>node(a.id,a.name,aggFill(a.ideas),sel.angleId===a.id,'ctv-node-angle','',`data-angle="${esc(a.id)}" data-sub="${esc(selSub.id)}"`)).join('')}</div>`);
-  if(selAngle)levels.push(`<div class="ctv-level ctv-level-ideas">${selAngle.ideas.map(i=>node(i.id,(i.text||'').slice(0,55),ideaFill(i),sel.ideaId===i.id,'ctv-node-idea','',`data-idea="${esc(i.id)}" data-angle="${esc(selAngle.id)}"`)).join('')}</div>`);
+  if(selAngle)levels.push(`<div class="ctv-level ctv-level-ideas">${selAngle.ideas.map(i=>node(i.id,(i.text||''),ideaFill(i),sel.ideaId===i.id,'ctv-node-idea','',`data-idea="${esc(i.id)}" data-angle="${esc(selAngle.id)}"`)).join('')}</div>`);
   let panel='';
   if(selIdea){const sl=selIdea.status||'pendiente';panel=`<div class="ctv-panel"><div class="ctv-panel-title">${esc(selIdea.text)}</div><div class="ctv-panel-actions"><span class="ctv-state-badge ctv-state-${sl}">${esc(sl)}</span><button class="ct-state" data-idea="${esc(selIdea.id)}">Cambiar estado</button>${selIdea.sentToHooks?'<span class="ct-hooks-badge">Ya en hooks</span>':`<button class="ct-to-hooks" data-idea="${esc(selIdea.id)}">→ Hooks</button>`}<button class="ct-idea-move" data-dir="up" data-idea="${esc(selIdea.id)}" data-angle="${esc(selAngle.id)}">↑</button><button class="ct-idea-move" data-dir="down" data-idea="${esc(selIdea.id)}" data-angle="${esc(selAngle.id)}">↓</button><button class="ct-del-idea" data-idea="${esc(selIdea.id)}" data-angle="${esc(selAngle.id)}">× Borrar</button></div></div>`}
   else if(selAngle){panel=`<div class="ctv-panel"><div class="ctv-panel-title">${esc(selAngle.name)} <small style="font-weight:400;color:#88897e">(${selAngle.ideas.length} ideas)</small></div><div class="ctv-panel-actions"><button class="ct-rename-angle" data-angle="${esc(selAngle.id)}">✏ Renombrar</button><button class="ct-move-angle" data-dir="up" data-angle="${esc(selAngle.id)}" data-sub="${esc(selSub.id)}">↑</button><button class="ct-move-angle" data-dir="down" data-angle="${esc(selAngle.id)}" data-sub="${esc(selSub.id)}">↓</button><button class="ct-del-angle" data-angle="${esc(selAngle.id)}" data-sub="${esc(selSub.id)}">× Borrar</button></div><div class="ctv-panel-add"><input class="ct-add-idea-input" placeholder="Nueva idea…" data-angle="${esc(selAngle.id)}"><button class="ct-add-idea-btn" data-angle="${esc(selAngle.id)}">+</button><textarea class="ct-paste-box" data-angle="${esc(selAngle.id)}" placeholder="Pegar varias ideas (una por línea)…"></textarea></div></div>`}
@@ -366,16 +367,17 @@ function contentTreeView(){
   const totAngles=ct.pillars.reduce((n,p)=>n+p.subpillars.reduce((m,s)=>m+s.angles.length,0),0);
   const totIdeas=ct.pillars.reduce((n,p)=>n+p.subpillars.reduce((m,s)=>m+s.angles.reduce((k,a)=>k+a.ideas.length,0),0),0);
   const legend=`<div class="ctv-legend"><span><i class="ctv-lc ctv-fill-empty"></i>Pendiente</span><span><i class="ctv-lc ctv-fill-half"></i>Grabada/parcial</span><span><i class="ctv-lc ctv-fill-full"></i>Publicada</span><span><i class="ctv-lc ctv-fill-empty ctv-selected"></i>Seleccionado</span></div>`;
-  return `<div class="ctv-wrap"><div class="ctv-header"><h2>Estructura de contenido <small>(${totAngles} ángulos · ${totIdeas} ideas)</small></h2><small class="ct-weekly">Distribución: <b>3 piezas IA+Negocios</b> · <b>2 Deporte+Proceso</b></small>${legend}</div>${undoBar}${panel}<div class="ctv-tree" id="ctvTree"><svg class="ctv-svg" id="ctvSvg" aria-hidden="true"></svg><div class="ctv-levels" id="ctvLevels">${levels.join('')}</div></div></div>`;
+  return `<div class="ctv-wrap"><div class="ctv-header"><h2>Estructura de contenido <small>(${totAngles} ángulos · ${totIdeas} ideas)</small></h2><small class="ct-weekly">Distribución: <b>3 piezas IA+Negocios</b> · <b>2 Deporte+Proceso</b></small><button class="ctv-sort-btn" id="ctvSortBtn" title="Volver al orden automático">↺ Ordenar</button>${legend}</div>${undoBar}${panel}<div class="ctv-tree" id="ctvTree"><svg class="ctv-svg" id="ctvSvg" aria-hidden="true"></svg><div class="ctv-levels" id="ctvLevels">${levels.join('')}</div></div></div>`;
 }
 function wireContentTree(){
   const ct=userData.contentTree;if(!ct)return;
   if(!ct._sel)ct._sel={};
   function setSel(s){ct._sel=s;save();renderView()}
-  $$('.ctv-node-pillar').forEach(n=>n.onclick=()=>{const pid=n.dataset.pillar;setSel(ct._sel?.pillarId===pid?{}:{pillarId:pid})});
-  $$('.ctv-node-sub').forEach(n=>n.onclick=()=>{const sid=n.dataset.sub,pid=n.dataset.pillar;setSel(ct._sel?.subId===sid?{pillarId:pid}:{pillarId:pid,subId:sid})});
-  $$('.ctv-node-angle').forEach(n=>n.onclick=()=>{const aid=n.dataset.angle,sid=n.dataset.sub,pid=ct._sel?.pillarId;setSel(ct._sel?.angleId===aid?{pillarId:pid,subId:sid}:{pillarId:pid,subId:sid,angleId:aid})});
-  $$('.ctv-node-idea').forEach(n=>n.onclick=()=>{const iid=n.dataset.idea,{pillarId,subId,angleId}=ct._sel||{};setSel(ct._sel?.ideaId===iid?{pillarId,subId,angleId}:{pillarId,subId,angleId,ideaId:iid})});
+  function gc(fn){return function(){if(_lastClickWasDrag){_lastClickWasDrag=false;return}fn()}}
+  $$('.ctv-node-pillar').forEach(n=>n.onclick=gc(()=>{const pid=n.dataset.pillar;setSel(ct._sel?.pillarId===pid?{}:{pillarId:pid})}));
+  $$('.ctv-node-sub').forEach(n=>n.onclick=gc(()=>{const sid=n.dataset.sub,pid=n.dataset.pillar;setSel(ct._sel?.subId===sid?{pillarId:pid}:{pillarId:pid,subId:sid})}));
+  $$('.ctv-node-angle').forEach(n=>n.onclick=gc(()=>{const aid=n.dataset.angle,sid=n.dataset.sub,pid=ct._sel?.pillarId;setSel(ct._sel?.angleId===aid?{pillarId:pid,subId:sid}:{pillarId:pid,subId:sid,angleId:aid})}));
+  $$('.ctv-node-idea').forEach(n=>n.onclick=gc(()=>{const iid=n.dataset.idea,{pillarId,subId,angleId}=ct._sel||{};setSel(ct._sel?.ideaId===iid?{pillarId,subId,angleId}:{pillarId,subId,angleId,ideaId:iid})}));
   $$('.ct-state').forEach(b=>b.onclick=()=>{if(!cloudCanEdit){requestEdit();return}const r=ctFind(b.dataset.idea,ct);if(!r)return;const s=['pendiente','grabada','publicada'];r.item.status=s[(s.indexOf(r.item.status||'pendiente')+1)%3];save();renderView()});
   $$('.ct-to-hooks').forEach(b=>b.onclick=()=>{if(!cloudCanEdit){requestEdit();return}const r=ctFind(b.dataset.idea,ct);if(!r||r.item.sentToHooks)return;userData.hooks.unshift({id:`ctidea-${Date.now()}`,pillar:CT_PILLAR_MAP[r.pillar.id]||'business',format:'B-roll + voz en off',hook:r.item.text,angle:`Ángulo: ${r.angle.name} · ${r.sub.name} · ${r.pillar.name}`,framework:'Árbol de contenido',status:'new',createdAt:new Date().toISOString()});r.item.sentToHooks=true;save();renderView();notify('Idea enviada a Hooks.')});
   $$('.ct-del-idea').forEach(b=>b.onclick=()=>{if(!cloudCanEdit){requestEdit();return}const r=ctFind(b.dataset.idea,ct);if(!r)return;const idx=r.angle.ideas.findIndex(i=>i.id===b.dataset.idea);ctUndoStack.push({type:'idea',item:r.angle.ideas[idx],parent:r.angle,idx});r.angle.ideas.splice(idx,1);ct._sel={pillarId:ct._sel?.pillarId,subId:ct._sel?.subId,angleId:ct._sel?.angleId};save();renderView()});
@@ -393,25 +395,123 @@ function wireContentTree(){
   $$('.ct-del-pillar').forEach(b=>b.onclick=()=>{if(!cloudCanEdit){requestEdit();return}if(!confirm('¿Eliminar este pilar y todo su contenido?'))return;const idx=ct.pillars.findIndex(p=>p.id===b.dataset.pillar);if(idx<0)return;ct.pillars.splice(idx,1);ct._sel={};save();renderView()});
   $('#ctUndoBtn')?.addEventListener('click',()=>{const op=ctUndoStack.pop();if(!op)return;if(op.type==='idea')op.parent.ideas.splice(op.idx,0,op.item);else if(op.type==='angle')op.parent.angles.splice(op.idx,0,op.item);else if(op.type==='sub')op.parent.subpillars.splice(op.idx,0,op.item);save();renderView()});
   requestAnimationFrame(drawTreeLines);
+  maybeInitTreeDrag();
+  setTimeout(initTreeCanvas,0);
+  document.querySelectorAll('#ctvTree .ctv-node').forEach(nodeEl=>{
+    const circle=nodeEl.querySelector('.ctv-circle');
+    if(!circle)return;
+    circle.addEventListener('mousedown',e=>{
+      e.preventDefault();
+      _dragState={nodeEl,startX:e.clientX,startY:e.clientY,origX:nodeEl.offsetLeft,origY:nodeEl.offsetTop,hasMoved:false};
+      nodeEl.style.zIndex=100;nodeEl.style.cursor='grabbing';
+    },{passive:false});
+  });
+  $('#ctvSortBtn')?.addEventListener('click',()=>{
+    if(!confirm('\u00bfVolver al orden autom\u00e1tico? Las posiciones guardadas se perder\u00e1n.'))return;
+    delete ct._positions;save();renderView();
+  });
 }
 function drawTreeLines(){
-  const svg=document.getElementById('ctvSvg'),tree=document.getElementById('ctvTree');
-  if(!svg||!tree)return;
-  const tr=tree.getBoundingClientRect();if(!tr.width)return;
-  svg.setAttribute('width',tr.width);svg.setAttribute('height',tr.height);svg.setAttribute('viewBox',`0 0 ${tr.width} ${tr.height}`);
-  function center(id){const el=document.querySelector(`[data-ctv-id="${CSS.escape(id)}"] .ctv-circle`);if(!el)return null;const r=el.getBoundingClientRect();return{x:r.left+r.width/2-tr.left,y:r.top+r.height/2-tr.top}}
-  const lines=[];
-  function line(a,b){if(a&&b)lines.push(`<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" stroke="#3a3b33" stroke-width="1.5" stroke-linecap="round"/>`)}
+  const svg=document.getElementById('ctvSvg');
+  if(!svg)return;
+  const levels=document.getElementById('ctvLevels')||document.getElementById('ctvTree');
+  if(!levels)return;
+  const lr=levels.getBoundingClientRect();
+  if(!lr.width)return;
+  const svgW=levels.scrollWidth||lr.width;
+  const svgH=levels.scrollHeight||lr.height;
+  svg.setAttribute('width',svgW);svg.setAttribute('height',svgH);
+  svg.setAttribute('viewBox',`0 0 ${svgW} ${svgH}`);
+  function center(id){const el=document.querySelector(`[data-ctv-id="${CSS.escape(id)}"] .ctv-circle`);if(!el)return null;const r=el.getBoundingClientRect();return{x:r.left+r.width/2-lr.left+(levels.scrollLeft||0),y:r.top+r.height/2-lr.top+(levels.scrollTop||0)}}
+  const segs=[];
+  function orth(a,b){if(!a||!b)return;const my=(a.y+b.y)/2;segs.push(`<path d="M${a.x.toFixed(1)},${a.y.toFixed(1)} L${a.x.toFixed(1)},${my.toFixed(1)} L${b.x.toFixed(1)},${my.toFixed(1)} L${b.x.toFixed(1)},${b.y.toFixed(1)}" fill="none" stroke="#3a3b33" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`)}
   const rc=center('root');
-  document.querySelectorAll('.ctv-node-pillar').forEach(n=>line(rc,center(n.dataset.pillar)));
+  document.querySelectorAll('.ctv-node-pillar').forEach(n=>orth(rc,center(n.dataset.pillar)));
   const ct=userData.contentTree,sel=ct._sel||{};
   const sp=ct.pillars.find(p=>p.id===sel.pillarId);
-  if(sp){const pc=center(sp.id);document.querySelectorAll('.ctv-node-sub').forEach(n=>line(pc,center(n.dataset.sub)));
+  if(sp){const pc=center(sp.id);document.querySelectorAll('.ctv-node-sub').forEach(n=>orth(pc,center(n.dataset.sub)));
     const ss=sp.subpillars.find(s=>s.id===sel.subId);
-    if(ss){const sc=center(ss.id);document.querySelectorAll('.ctv-node-angle').forEach(n=>line(sc,center(n.dataset.angle)));
+    if(ss){const sc=center(ss.id);document.querySelectorAll('.ctv-node-angle').forEach(n=>orth(sc,center(n.dataset.angle)));
       const sa=ss.angles.find(a=>a.id===sel.angleId);
-      if(sa){const ac=center(sa.id);document.querySelectorAll('.ctv-node-idea').forEach(n=>line(ac,center(n.dataset.idea)))}}}
-  svg.innerHTML=lines.join('');
+      if(sa){const ac=center(sa.id);document.querySelectorAll('.ctv-node-idea').forEach(n=>orth(ac,center(n.dataset.idea)))}}}
+  svg.innerHTML=segs.join('');
+}
+function initTreeCanvas(){
+  const tree=document.getElementById('ctvTree');
+  const levels=document.getElementById('ctvLevels');
+  if(!tree||!levels)return;
+  const ct=userData?.contentTree;
+  if(!ct)return;
+  if(!ct._positions)ct._positions={};
+  const levR=levels.getBoundingClientRect();
+  if(!levR.width)return;
+  const autoPos={};
+  document.querySelectorAll('#ctvTree .ctv-node').forEach(n=>{
+    const r=n.getBoundingClientRect();
+    autoPos[n.dataset.ctvId]={x:r.left-levR.left,y:r.top-levR.top,w:r.width,h:r.height};
+  });
+  let maxX=400,maxY=200;
+  document.querySelectorAll('#ctvTree .ctv-node').forEach(n=>{
+    const id=n.dataset.ctvId,ap=autoPos[id];if(!ap)return;
+    const pos=ct._positions[id]||ap;
+    maxX=Math.max(maxX,pos.x+(ap.w||90)+20);
+    maxY=Math.max(maxY,pos.y+(ap.h||90)+20);
+  });
+  levels.style.position='relative';
+  levels.style.minHeight=(maxY+60)+'px';
+  levels.style.minWidth=(maxX+40)+'px';
+  levels.style.display='block';
+  levels.style.padding='0';
+  document.querySelectorAll('#ctvTree .ctv-level').forEach(l=>l.style.position='static');
+  document.querySelectorAll('#ctvTree .ctv-node').forEach(n=>{
+    const id=n.dataset.ctvId,ap=autoPos[id];if(!ap)return;
+    const saved=ct._positions[id];
+    const pos=saved||ap;
+    n.style.position='absolute';
+    n.style.left=pos.x+'px';
+    n.style.top=pos.y+'px';
+    n.style.width=ap.w+'px';
+  });
+  requestAnimationFrame(drawTreeLines);
+}
+function maybeInitTreeDrag(){
+  if(_treeDragInited)return;
+  _treeDragInited=true;
+  document.addEventListener('mousemove',e=>{
+    if(!_dragState)return;
+    const{nodeEl,startX,startY,origX,origY}=_dragState;
+    const dx=e.clientX-startX,dy=e.clientY-startY;
+    if(!_dragState.hasMoved&&Math.abs(dx)+Math.abs(dy)<5)return;
+    _dragState.hasMoved=true;
+    const levels=document.getElementById('ctvLevels');
+    const newX=Math.max(0,origX+dx);
+    const newY=Math.max(0,origY+dy);
+    nodeEl.style.left=newX+'px';
+    nodeEl.style.top=newY+'px';
+    if(levels){
+      const needed=newY+nodeEl.offsetHeight+60;
+      if(needed>parseInt(levels.style.minHeight||0))levels.style.minHeight=needed+'px';
+      const neededX=newX+nodeEl.offsetWidth+40;
+      if(neededX>parseInt(levels.style.minWidth||0))levels.style.minWidth=neededX+'px';
+    }
+    requestAnimationFrame(drawTreeLines);
+  });
+  document.addEventListener('mouseup',()=>{
+    if(!_dragState)return;
+    const{nodeEl,hasMoved}=_dragState;
+    _dragState=null;
+    nodeEl.style.zIndex='';
+    nodeEl.style.cursor='';
+    if(hasMoved){
+      _lastClickWasDrag=true;
+      const ct=userData?.contentTree;
+      if(ct){
+        if(!ct._positions)ct._positions={};
+        ct._positions[nodeEl.dataset.ctvId]={x:nodeEl.offsetLeft,y:nodeEl.offsetTop};
+        save();
+      }
+    }
+  });
 }
 
 /* ── LinkedIn ── */
