@@ -776,13 +776,26 @@ function linkedinView(){
   return `<section class="view-panel li-panel"><div class="li-header"><h2>LinkedIn</h2><button class="button button-lime" id="liAddPost">+ Nuevo post</button></div>${tabsHtml}${tabContentHtml}${descHtml}${analysisHtml}</section>`;
 }
 
+function showHermesPromptModal(n){
+  const titulo=n.title||'';
+  const resumen=n.summary||'';
+  const prompt=`Escribe un post de LinkedIn en base a esta noticia:\n\n"${titulo}"\n\nContexto adicional: ${resumen}\n\nInstrucciones:\n- Voz de Benjamin Romero (@benjaromerozl), 22 años, chileno, construyendo ConnAI (SaaS de agentes IA para pymes locales: veterinarias, peluquerías, clínicas dentales)\n- Tono cercano, humano, informal. Como alguien que comparte lo que está pensando, no como experto ni gurú\n- Sin tecnicismos ni lenguaje de IA corporativo\n- Sin hashtags\n- Estructura sugerida: gancho de 1 línea → 2-3 párrafos cortos → cierre con opinión o pregunta real\n- Máximo 150 palabras\n- En español, chileno informal (tú/tienes)\n- No inventar clientes, métricas ni resultados. Estado real: correo frío corriendo, landing en construcción`;
+  const overlay=document.createElement('div');
+  overlay.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';
+  overlay.innerHTML=`<div style="background:var(--bg,#18181b);border:1px solid var(--border,#333);border-radius:12px;padding:24px;max-width:560px;width:100%;display:flex;flex-direction:column;gap:16px"><h3 style="margin:0;font-size:1rem">Prompt para Claude</h3><textarea readonly rows="12" style="width:100%;resize:vertical;background:var(--surface,#111);border:1px solid var(--border,#333);border-radius:8px;padding:12px;font-size:.85rem;line-height:1.5;color:inherit;font-family:inherit">${esc(prompt)}</textarea><div style="display:flex;gap:8px;justify-content:flex-end"><button id="hmCopy" style="padding:8px 16px;border-radius:6px;border:none;background:#a3e635;color:#000;cursor:pointer;font-weight:600">Copiar prompt</button><button id="hmClose" style="padding:8px 16px;border-radius:6px;border:1px solid var(--border,#333);background:transparent;color:inherit;cursor:pointer">Cerrar</button></div></div>`;
+  document.body.appendChild(overlay);
+  overlay.querySelector('#hmCopy').onclick=()=>{navigator.clipboard?.writeText(prompt).then(()=>notify('Prompt copiado.')).catch(()=>{const ta=document.createElement('textarea');ta.value=prompt;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();notify('Prompt copiado.')})};
+  const close=()=>overlay.remove();
+  overlay.querySelector('#hmClose').onclick=close;
+  overlay.onclick=(e)=>{if(e.target===overlay)close()};
+}
 function wireLinkedIn(){
   if(!linkedinData)return;
   $$('.li-news-row').forEach(el=>el.onclick=(e)=>{if(e.target.tagName==='BUTTON'||e.target.tagName==='A')return;const body=document.getElementById(`hnb-${el.dataset.toggle}`);if(body)body.style.display=body.style.display==='none'?'block':'none'});
   $$('.li-post-row').forEach(el=>el.onclick=(e)=>{if(e.target.tagName==='BUTTON')return;const body=document.getElementById(`lpb-${el.dataset.toggle}`);if(body)body.style.display=body.style.display==='none'?'block':'none'});
   $('#liNewsToggleAll')?.addEventListener('click',()=>{linkedinData._showAllNews=!linkedinData._showAllNews;renderView()});
   $('#liToggleDesc')?.addEventListener('click',()=>{linkedinData._showDescartados=!linkedinData._showDescartados;renderView()});
-  $$('.li-news-mark-used').forEach(b=>b.onclick=()=>{const n=linkedinData.hermesNews?.find(x=>x.id===b.dataset.hnId);if(!n)return;n.usedInPost=true;if(!linkedinData.posts.some(p=>p.hermesNewsId===n.id)){linkedinData.posts.unshift({id:liNewId(),hermesNewsId:n.id,text:stripHashtags(n.title||''),tag:'IA',source:'hermes',inventado:false,status:'ideas',createdAt:new Date().toISOString(),publishedAt:null});}saveLinkedIn();linkedinTab='ideas';renderView();notify('Noticia marcada como usada. Post creado en Ideas.')});
+  $$('.li-news-mark-used').forEach(b=>b.onclick=()=>{const n=linkedinData.hermesNews?.find(x=>x.id===b.dataset.hnId);if(!n)return;n.usedInPost=true;if(!linkedinData.posts.some(p=>p.hermesNewsId===n.id)){linkedinData.posts.unshift({id:liNewId(),hermesNewsId:n.id,text:stripHashtags(n.title||''),tag:'IA',source:'hermes',inventado:false,status:'ideas',createdAt:new Date().toISOString(),publishedAt:null});}saveLinkedIn();linkedinTab='ideas';renderView();showHermesPromptModal(n);notify('Noticia marcada como usada. Post creado en Ideas.')});
   $$('.li-news-delete').forEach(b=>b.onclick=()=>{if(!confirm('¿Eliminar esta noticia?'))return;linkedinData.hermesNews=linkedinData.hermesNews.filter(x=>x.id!==b.dataset.hnId);saveLinkedIn();renderView()});
   $$('[data-li-tab]').forEach(b=>b.onclick=()=>{linkedinTab=b.dataset.liTab;renderView()});
   const copyPost=id=>{const p=linkedinData?.posts?.find(x=>x.id===id);if(!p)return;if(p.inventado&&!confirm('⚠ Este post está marcado como INVENTADO. ¿Confirmás que lo revisaste?'))return;const txt=p.text;navigator.clipboard?.writeText(txt).then(()=>notify('Texto copiado.')).catch(()=>{const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();notify('Texto copiado.')})};
