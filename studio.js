@@ -593,7 +593,7 @@ function maybeInitTreeDrag(){
 }
 
 /* ── LinkedIn ── */
-let linkedinData=null,linkedinEtag='',linkedinSaving=false,linkedinSaveQueued=false,linkedinTab='ideas';
+let linkedinData=null,linkedinEtag='',linkedinSaving=false,linkedinSaveQueued=false,linkedinTab='hermes';
 
 async function fetchLinkedIn(){
   if(!cloudCanEdit)return;
@@ -660,6 +660,17 @@ function initLinkedin(data){
     }
     linkedinData._stagesMigrated=true;
   }
+  for(const p of linkedinData.posts){
+    if(p.status==='borrador'||p.status==='listo')p.status='ideas';
+  }
+  if(!linkedinData._pendingMigrated){
+    for(const pend of (linkedinData.pendingFromVideos||[])){
+      if(!linkedinData.posts.some(p=>p.scriptId===pend.scriptId||p.id===pend.id))
+        linkedinData.posts.push({id:pend.id||liNewId(),scriptId:pend.scriptId||'',text:pend.hook||'',tag:pend.pillar||'',source:'video',inventado:false,status:'por_escribir',createdAt:pend.addedAt||new Date().toISOString(),publishedAt:null});
+    }
+    linkedinData.pendingFromVideos=[];
+    linkedinData._pendingMigrated=true;
+  }
   if(linkedinData._initialVersion!==1)seedLinkedinInitial();
   syncColaLinkedInToIdeas();
 }
@@ -689,15 +700,17 @@ function seedLinkedinInitial(){
 function addToLinkedinPending(s){
   if(!linkedinData||!cloudCanEdit)return;
   if(s.pillar==='performance'||s.pillar==='unclassified')return;
-  if(linkedinData.pendingFromVideos.some(p=>p.scriptId===s.id))return;
-  linkedinData.pendingFromVideos.unshift({
+  if(linkedinData.posts.some(p=>p.scriptId===s.id))return;
+  linkedinData.posts.unshift({
     id:'lpend-'+s.id,
     scriptId:s.id,
-    hook:s.hook||s.title||'',
-    body:s.body||'',
-    pillar:s.pillar,
-    format:s.format||'',
-    addedAt:new Date().toISOString()
+    text:s.hook||s.title||'',
+    tag:s.pillar||'',
+    source:'video',
+    inventado:false,
+    status:'por_escribir',
+    createdAt:new Date().toISOString(),
+    publishedAt:null
   });
   saveLinkedIn();
 }
@@ -730,33 +743,31 @@ function linkedinView(){
   const showAll=linkedinData._showAllNews;
   const visNews=showAll?allNews:allNews.slice(0,5);
   const newsHtml=`<div class="li-section li-hermes-top"><h3>Noticias Hermes <span class="li-section-count">(${allNews.length})</span></h3>${visNews.length?visNews.map(n=>`<div class="li-news-item${n.usedInPost?' li-news-used':''}" data-hn-id="${esc(n.id)}"><div class="li-news-row" data-toggle="${esc(n.id)}"><span class="li-news-title">${esc(n.title)}</span>${n.tag?`<span class="li-source-tag">${esc(n.tag)}</span>`:''}<span class="li-news-date">${(n.receivedAt||'').slice(0,10)}</span>${n.usedInPost?'<span class="li-used-badge">usada</span>':''}</div><div class="li-news-body" id="hnb-${esc(n.id)}" style="display:none">${n.summary?`<p class="li-news-summary">${esc(n.summary)}</p>`:''}<a class="li-news-link" href="${esc(n.link)}" target="_blank" rel="noopener">Ver fuente →</a><div class="li-news-actions">${!n.usedInPost?`<button class="li-news-mark-used" data-hn-id="${esc(n.id)}">Marcar usada</button>`:''}<button class="li-news-delete" data-hn-id="${esc(n.id)}">× Borrar</button></div></div></div>`).join(''):'<p class="empty-state">Sin noticias de Hermes.</p>'}${allNews.length>5?`<button class="li-news-toggle-all" id="liNewsToggleAll">${showAll?'Ver menos ↑':`Ver todas (${allNews.length}) ↓`}</button>`:''}</div>`;
-  const mainTabs=['ideas','borrador','listo','publicado'];
-  const tabLabels={ideas:'Ideas',borrador:'Borrador',listo:'Listo',publicado:'Publicado'};
-  const counts={};
-  for(const t of mainTabs)counts[t]=(linkedinData.posts||[]).filter(p=>p.status===t).length;
+  const mainTabs=[['hermes','Noticias Hermes',allNews.length],['ideas','Ideas',(linkedinData.posts||[]).filter(p=>p.status==='ideas').length],['por_escribir','Por escribir',(linkedinData.posts||[]).filter(p=>p.status==='por_escribir').length],['publicado','Publicado',(linkedinData.posts||[]).filter(p=>p.status==='publicado').length]];
+  const tabsHtml=`<div class="content-tabs" role="tablist">${mainTabs.map(([key,label,count])=>`<button class="content-tab${linkedinTab===key?' selected':''}" data-li-tab="${esc(key)}">${label}<span class="tab-count">${count}</span></button>`).join('')}</div>`;
+  let tabContentHtml='';
+  if(linkedinTab==='hermes'){
+    tabContentHtml=newsHtml;
+  } else {
+    const posts=(linkedinData.posts||[]).filter(p=>p.status===linkedinTab).sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
+    const moveActions=(p)=>linkedinTab==='ideas'
+      ?`<button class="li-publish" data-li-id="${esc(p.id)}">Marcar publicado</button><button class="li-move li-discard" data-li-id="${esc(p.id)}" data-status="descartado">Descartar</button>`
+      :linkedinTab==='por_escribir'
+      ?`<button class="li-move" data-li-id="${esc(p.id)}" data-status="ideas">→ Ideas</button><button class="li-publish" data-li-id="${esc(p.id)}">Marcar publicado</button><button class="li-move li-discard" data-li-id="${esc(p.id)}" data-status="descartado">Descartar</button>`
+      :'';
+    tabContentHtml=`<div class="li-posts">${posts.length?posts.map(p=>{
+      const preview=esc((p.text||'').split('\n').find(l=>l.trim())||p.text||'').slice(0,90);
+      const pubDate=p.publishedAt?`<small class="li-pub-date">${p.publishedAt.slice(0,10)}</small>`:'';
+      const isFromCola=p.source==='cola-linkedin';
+      return `<article class="li-post${p.inventado?' li-inventado':''}${isFromCola?' li-from-cola':''}" data-li-id="${esc(p.id)}"><div class="li-post-row" data-toggle="${esc(p.id)}"><span class="li-post-preview">${preview}</span><span class="li-tag">${esc(p.tag||'')}</span>${p.inventado?'<span class="li-inv-badge-sm">⚠ INVENTADO</span>':''}${isFromCola?'<span class="li-cola-badge">Cola LI</span>':''}${pubDate}<button class="li-copy li-copy-row" data-li-id="${esc(p.id)}" title="Copiar">⎘</button></div><div class="li-post-body" id="lpb-${esc(p.id)}" style="display:none">${p.inventado?'<div class="li-inv-badge">⚠ INVENTADO — revisar antes de publicar</div>':''}<pre class="li-post-text" data-li-id="${esc(p.id)}">${esc(p.text)}</pre><div class="li-post-actions">${linkedinTab!=='publicado'?`<button class="li-edit" data-li-id="${esc(p.id)}">Editar</button>`:''}${moveActions(p)}${linkedinTab!=='publicado'?`<button class="li-copy" data-li-id="${esc(p.id)}">Copiar</button>`:''}<button class="li-delete" data-li-id="${esc(p.id)}">×</button></div></div></article>`;
+    }).join(''):`<p class="empty-state">No hay posts aquí.</p>`}</div>`;
+  }
   const descartados=(linkedinData.posts||[]).filter(p=>p.status==='descartado').sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
   const showDesc=linkedinData._showDescartados;
-  const tabsHtml=mainTabs.map(t=>`<button class="li-tab${linkedinTab===t?' selected':''}" data-li-tab="${esc(t)}">${tabLabels[t]} <span class="li-tab-count">${counts[t]}</span></button>`).join('');
-  const posts=(linkedinData.posts||[]).filter(p=>p.status===linkedinTab).sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
-  const postsHtml=posts.length?posts.map(p=>{
-    const preview=esc((p.text||'').split('\n').find(l=>l.trim())||p.text||'').slice(0,90);
-    const pubDate=p.publishedAt?`<small class="li-pub-date">${p.publishedAt.slice(0,10)}</small>`:'';
-    const isFromCola=p.source==='cola-linkedin';
-    const moveActions=linkedinTab==='ideas'
-      ?`<button class="li-move" data-li-id="${esc(p.id)}" data-status="borrador">→ Borrador</button><button class="li-move" data-li-id="${esc(p.id)}" data-status="listo">✓ Aprobar</button><button class="li-move li-discard" data-li-id="${esc(p.id)}" data-status="descartado">Descartar</button>`
-      :linkedinTab==='borrador'
-      ?`<button class="li-move" data-li-id="${esc(p.id)}" data-status="listo">→ Listo</button><button class="li-move" data-li-id="${esc(p.id)}" data-status="ideas">↩ Ideas</button><button class="li-move li-discard" data-li-id="${esc(p.id)}" data-status="descartado">Descartar</button>`
-      :linkedinTab==='listo'
-      ?`<button class="li-publish" data-li-id="${esc(p.id)}">Marcar publicado</button><button class="li-move" data-li-id="${esc(p.id)}" data-status="borrador">↩ Borrador</button><button class="li-move li-discard" data-li-id="${esc(p.id)}" data-status="descartado">Descartar</button>`
-      :'';
-    return `<article class="li-post${p.inventado?' li-inventado':''}${isFromCola?' li-from-cola':''}" data-li-id="${esc(p.id)}"><div class="li-post-row" data-toggle="${esc(p.id)}"><span class="li-post-preview">${preview}</span><span class="li-tag">${esc(p.tag||'')}</span>${p.inventado?'<span class="li-inv-badge-sm">⚠ INVENTADO</span>':''}${isFromCola?'<span class="li-cola-badge">Cola LI</span>':''}${pubDate}<button class="li-copy li-copy-row" data-li-id="${esc(p.id)}" title="Copiar">⎘</button></div><div class="li-post-body" id="lpb-${esc(p.id)}" style="display:none">${p.inventado?'<div class="li-inv-badge">⚠ INVENTADO — revisar antes de publicar</div>':''}<pre class="li-post-text" data-li-id="${esc(p.id)}">${esc(p.text)}</pre><div class="li-post-actions">${linkedinTab!=='publicado'?`<button class="li-edit" data-li-id="${esc(p.id)}">Editar</button>`:''}${moveActions}${linkedinTab!=='publicado'?`<button class="li-copy" data-li-id="${esc(p.id)}">Copiar</button>`:''}<button class="li-delete" data-li-id="${esc(p.id)}">×</button></div></div></article>`;
-  }).join(''):`<p class="empty-state">No hay posts en ${tabLabels[linkedinTab]||linkedinTab}.</p>`;
   const descHtml=`<div class="li-section li-descartados-section"><button class="li-toggle-desc" id="liToggleDesc">${showDesc?'▲ Ocultar descartados':`▼ Descartados (${descartados.length})`}</button>${showDesc?descartados.map(p=>`<article class="li-post li-post-desc" data-li-id="${esc(p.id)}"><div class="li-post-row" data-toggle="${esc(p.id)}"><span class="li-post-preview">${esc((p.text||'').split('\n').find(l=>l.trim())||'').slice(0,90)}</span><button class="li-move" data-li-id="${esc(p.id)}" data-status="ideas">Restaurar</button><button class="li-delete" data-li-id="${esc(p.id)}">×</button></div><div class="li-post-body" id="lpb-${esc(p.id)}" style="display:none"><pre class="li-post-text" data-li-id="${esc(p.id)}">${esc(p.text)}</pre></div></article>`).join('')||'<p class="empty-state">No hay posts descartados.</p>':''}</div>`;
-  const pending=linkedinData.pendingFromVideos||[];
-  const pendingHtml=pending.length?`<div class="li-section"><h3>Posts por escribir <span class="li-section-count">(de videos grabados)</span></h3><div class="li-pending-list">${pending.map(p=>`<div class="li-pending-item"><div><span class="li-tag">${esc(p.pillar)}</span> <b>${esc((p.hook||'').slice(0,100))}</b></div><button class="li-dismiss-pending" data-pend-id="${esc(p.id)}">Descartar</button></div>`).join('')}</div></div>`:'';
   const analysis=linkedinData.analysis||[];
   const analysisHtml=`<div class="li-section"><h3>Análisis de posts</h3>${analysis.slice(0,8).map(a=>`<div class="li-analysis-item"><small>${esc(a.publishedAt||'')}</small><b>${esc((a.postText||'').slice(0,80))}</b><p>${esc(a.learnings||'')}</p></div>`).join('')||'<p class="empty-state">Registra aprendizajes de tus posts publicados.</p>'}<div class="li-analysis-add"><input id="liAnalysisDate" type="date"><input id="liAnalysisPost" placeholder="Resumen del post"><input id="liAnalysisLearning" placeholder="Aprendizaje"><button id="liSaveAnalysis">Guardar</button></div></div>`;
-  return `<section class="view-panel li-panel"><div class="li-header"><h2>LinkedIn</h2><button class="button button-lime" id="liAddPost">+ Nuevo post</button></div>${newsHtml}<div class="li-tabs">${tabsHtml}</div><div class="li-posts">${postsHtml}</div>${descHtml}${pendingHtml}${analysisHtml}</section>`;
+  return `<section class="view-panel li-panel"><div class="li-header"><h2>LinkedIn</h2><button class="button button-lime" id="liAddPost">+ Nuevo post</button></div>${tabsHtml}${tabContentHtml}${descHtml}${analysisHtml}</section>`;
 }
 
 function wireLinkedIn(){
@@ -767,7 +778,7 @@ function wireLinkedIn(){
   $('#liToggleDesc')?.addEventListener('click',()=>{linkedinData._showDescartados=!linkedinData._showDescartados;renderView()});
   $$('.li-news-mark-used').forEach(b=>b.onclick=()=>{const n=linkedinData.hermesNews?.find(x=>x.id===b.dataset.hnId);if(!n)return;n.usedInPost=true;saveLinkedIn();renderView()});
   $$('.li-news-delete').forEach(b=>b.onclick=()=>{if(!confirm('¿Eliminar esta noticia?'))return;linkedinData.hermesNews=linkedinData.hermesNews.filter(x=>x.id!==b.dataset.hnId);saveLinkedIn();renderView()});
-  $$('.li-tab').forEach(b=>b.onclick=()=>{linkedinTab=b.dataset.liTab;renderView()});
+  $$('[data-li-tab]').forEach(b=>b.onclick=()=>{linkedinTab=b.dataset.liTab;renderView()});
   const copyPost=id=>{const p=linkedinData?.posts?.find(x=>x.id===id);if(!p)return;if(p.inventado&&!confirm('⚠ Este post está marcado como INVENTADO. ¿Confirmás que lo revisaste?'))return;const txt=p.text;navigator.clipboard?.writeText(txt).then(()=>notify('Texto copiado.')).catch(()=>{const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();notify('Texto copiado.')})};
   $$('.li-copy').forEach(b=>b.onclick=(e)=>{e.stopPropagation();copyPost(b.dataset.liId)});
   $$('.li-move').forEach(b=>b.onclick=()=>{const p=linkedinData?.posts?.find(x=>x.id===b.dataset.liId);if(!p)return;p.status=b.dataset.status;saveLinkedIn();renderView()});
