@@ -672,10 +672,15 @@ function initLinkedin(data){
     linkedinData._pendingMigrated=true;
   }
   if(linkedinData._initialVersion!==1)seedLinkedinInitial();
+  if(!linkedinData._hashtagsRemoved){
+    for(const p of linkedinData.posts)p.text=stripHashtags(p.text);
+    linkedinData._hashtagsRemoved=true;
+  }
   syncColaLinkedInToIdeas();
 }
 
 function liNewId(){return'li'+Date.now()+Math.random().toString(36).slice(2,6)}
+function stripHashtags(text){return(text||'').split('\n').filter(l=>!/^(\s*#\w[\wÀ-ÿ]*\s*)+$/.test(l.trim())).join('\n').replace(/\n{3,}/g,'\n\n').trim()}
 
 function seedLinkedinInitial(){
   const now=new Date().toISOString();
@@ -693,6 +698,7 @@ function seedLinkedinInitial(){
     {id:liNewId(),text:`¿Por qué las clínicas dentales son uno de los mejores casos para la automatización de atención?\n\nPorque tienen tres características que hacen que el problema sea muy claro:\n\n1. Alto volumen de consultas repetidas (horarios, precios, coberturas de seguros)\n2. Equipo pequeño que ya tiene otras responsabilidades\n3. Citas que se confirman, cancelan y reprograman constantemente\n\nCuando un paciente escribe a las 8 PM para confirmar su cita del día siguiente y nadie responde hasta el otro día, hay fricción. Y la fricción hace que algunos no lleguen.\n\nNo es un problema de tecnología. Es un problema de disponibilidad que la tecnología puede resolver.\n\n¿Trabajas en salud o conoces una clínica? ¿Cómo manejan las consultas fuera de horario?\n\n#ClinicaDental #Automatizacion #IA #PymesChile #NegociosLocales`,tag:'Negocios',source:'exclusivo',inventado:false,status:'ideas',createdAt:now,publishedAt:null},
     {id:liNewId(),text:`El problema de ConnAI no es técnico. Es de comunicación.\n\nConstruir el sistema fue la parte más fácil. La parte difícil es explicarle a un dueño de veterinaria qué es un agente de IA sin que suene a ciencia ficción.\n\nLo que aprendí: no hay que explicar la tecnología. Hay que describir el problema que resuelve.\n\nNo "tenemos un sistema de IA que procesa lenguaje natural". Sino "cuando llegas al lunes con 30 mensajes sin responder del fin de semana, nosotros los respondemos".\n\nEl segundo lo entiende cualquiera. El primero solo lo entiende quien sabe de tecnología.\n\nSi vendes algo que no todo el mundo entiende, ¿cómo lo explicas?\n\n#ConnAI #Comunicación #NegociosLocales #Emprendimiento #IA`,tag:'IA',source:'exclusivo',inventado:false,status:'ideas',createdAt:now,publishedAt:null}
   ];
+  for(const p of linkedinData.posts)p.text=stripHashtags(p.text);
   linkedinData._initialVersion=1;
   saveLinkedIn();
 }
