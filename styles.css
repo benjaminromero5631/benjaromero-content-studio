@@ -572,3 +572,9 @@
 .dup-modal-btns{display:flex;flex-direction:column;gap:10px;width:100%}
 .dup-modal-btns .button{width:100%;justify-content:center}
 .dup-badge{display:inline-block;margin:2px 2px 0 0;padding:2px 7px;background:#1a1e2a;border:1px solid #3a4466;color:#8899cc;font:8px var(--mono);text-transform:uppercase;letter-spacing:.6px;border-radius:3px}
+
+/* Notas del árbol en hook cards y writing cards */
+.hook-notes-label,.tiktok-hook-notes-label,.script-notes-label{display:flex;flex-direction:column;gap:4px;font:9px var(--mono);text-transform:uppercase;letter-spacing:.7px;color:#88897e;margin:6px 0}
+.hook-notes-field,.tiktok-hook-notes-field,.script-notes-field{background:#111210;border:1px solid #2a2b24;color:#a0a197;font:11px/1.5 var(--sans);resize:vertical;padding:7px 10px;border-radius:4px;width:100%;box-sizing:border-box}
+.hook-notes-field:focus,.tiktok-hook-notes-field:focus,.script-notes-field:focus{border-color:var(--lime);outline:none;color:var(--text)}
+.notes-revisar-tag{background:#3a2800;border:1px solid #7a5000;color:#e6a000;font:8px var(--mono);padding:1px 6px;text-transform:uppercase;letter-spacing:.5px;border-radius:3px;margin-left:4px}
