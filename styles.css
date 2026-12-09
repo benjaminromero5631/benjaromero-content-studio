@@ -578,3 +578,40 @@
 .hook-notes-field,.tiktok-hook-notes-field,.script-notes-field{background:#111210;border:1px solid #2a2b24;color:#a0a197;font:11px/1.5 var(--sans);resize:vertical;padding:7px 10px;border-radius:4px;width:100%;box-sizing:border-box}
 .hook-notes-field:focus,.tiktok-hook-notes-field:focus,.script-notes-field:focus{border-color:var(--lime);outline:none;color:var(--text)}
 .notes-revisar-tag{background:#3a2800;border:1px solid #7a5000;color:#e6a000;font:8px var(--mono);padding:1px 6px;text-transform:uppercase;letter-spacing:.5px;border-radius:3px;margin-left:4px}
+
+/* ── TikTok Band View (tira + editor) ── */
+.tt-band-view{display:flex;flex-direction:column;gap:0}
+.tt-search-bar{display:flex;gap:8px;align-items:center;padding:8px 0 4px;flex-wrap:wrap}
+.tt-search-input{background:#111210;border:1px solid #2a2b24;color:var(--text);font:12px var(--sans);padding:6px 10px;border-radius:4px;flex:1;min-width:140px;max-width:280px}
+.tt-search-input:focus{border-color:var(--lime);outline:none}
+.tt-filter-sel{background:#111210;border:1px solid #2a2b24;color:#a0a197;font:11px var(--mono);padding:6px 8px;border-radius:4px}
+.tt-search-clear{background:transparent;border:1px solid #3a3b33;color:#88897e;font:10px var(--mono);padding:5px 10px;cursor:pointer;border-radius:3px}
+.tt-search-clear:hover{color:var(--text);border-color:var(--text)}
+.tt-search-clear.hidden{display:none}
+.tt-strip-filter-active{font:8px var(--mono);text-transform:uppercase;letter-spacing:.6px;color:var(--lime);padding:1px 5px;border:1px solid #3a4a1a;border-radius:3px;margin-left:6px}
+.tt-strip-wrap{position:relative;overflow:hidden;padding:4px 0}
+.tt-strip{display:flex;gap:8px;overflow-x:auto;scroll-behavior:smooth;padding:4px 2px 10px;scrollbar-width:thin;scrollbar-color:#3a3b33 transparent;cursor:grab}
+.tt-strip:active{cursor:grabbing}
+.tt-strip::-webkit-scrollbar{height:4px}
+.tt-strip::-webkit-scrollbar-track{background:transparent}
+.tt-strip::-webkit-scrollbar-thumb{background:#3a3b33;border-radius:2px}
+.tt-strip-card{flex:0 0 180px;min-height:72px;background:#151613;border:1px solid #2a2b24;border-radius:6px;padding:10px 12px;cursor:pointer;transition:border-color .15s,background .15s;display:flex;flex-direction:column;gap:4px}
+.tt-strip-card:hover{border-color:#4a4b43;background:#1a1b16}
+.tt-strip-active{border-color:var(--lime)!important;background:#151f0a!important}
+.tt-strip-hook{font:12px/1.4 var(--sans);color:var(--text);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.tt-strip-angle{font:9px var(--mono);color:#88897e;text-transform:uppercase;letter-spacing:.5px;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.tt-strip-empty{color:#55564e;font:12px var(--sans);padding:16px 0}
+.tt-nav{display:flex;align-items:center;gap:12px;padding:4px 0 8px}
+.tt-nav-btn{background:transparent;border:1px solid #3a3b33;color:#88897e;font:11px var(--mono);padding:5px 14px;cursor:pointer;border-radius:3px;transition:color .15s,border-color .15s}
+.tt-nav-btn:hover:not(:disabled){color:var(--lime);border-color:var(--lime)}
+.tt-nav-btn:disabled{opacity:.35;cursor:default}
+.tt-nav-count{font:11px var(--mono);color:#88897e;letter-spacing:.5px}
+.tt-editor{padding-top:4px;min-height:200px}
+.tt-editor-inner{animation:tt-fadein .15s ease}
+@keyframes tt-fadein{from{opacity:.5;transform:translateY(4px)}to{opacity:1;transform:none}}
+.tt-ready-card{background:#151613;border:1px solid #2a2b24;border-radius:8px;padding:18px 20px;display:flex;flex-direction:column;gap:12px}
+.tt-ready-card h3{font-size:15px;color:var(--text);margin:0;line-height:1.4}
+.tt-ready-notes{font:12px/1.5 var(--sans);color:#a0a197;padding:8px 12px;background:#111210;border-radius:4px}
+.tt-ready-body pre{font:12px/1.6 var(--sans);color:#c4c5b8;white-space:pre-wrap;margin:0;padding:12px;background:#111210;border-radius:4px;border:1px solid #2a2b24}
+/* Free script TikTok (empty state inside editor) */
+.tiktok-free-composer{border:1px solid #2a2b24;border-radius:6px;margin-top:4px}
