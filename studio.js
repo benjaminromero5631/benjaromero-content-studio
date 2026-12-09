@@ -562,6 +562,7 @@ function wireContentTree(ctArg){
   const sel=ct._sel||{};
   if(sel.ideaId){const p=ct.pillars.find(x=>x.id===sel.pillarId),s=p?.subpillars?.find(x=>x.id===sel.subId),a=s?.angles?.find(x=>x.id===sel.angleId),i=a?.ideas?.find(x=>x.id===sel.ideaId);if(i&&a&&s&&p)showIdeaPanel(i,a,s,p,ct);}
 }
+function getActiveTreeCt(){return activeView==='tiktok'?(userData.tiktokTree||null):(userData.contentTree||null)}
 function drawTreeLines(){
   const svg=document.getElementById('ctvSvg');
   if(!svg)return;
@@ -578,20 +579,20 @@ function drawTreeLines(){
   function line(a,b){if(!a||!b)return;segs.push(`<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" stroke="#3a3b33" stroke-width="1.5" stroke-linecap="round"/>`)}
   const rc=center('root');
   document.querySelectorAll('.ctv-node-pillar').forEach(n=>line(rc,center(n.dataset.pillar)));
-  const ct=userData.contentTree,sel=ct._sel||{};
-  const sp=ct.pillars.find(p=>p.id===sel.pillarId);
+  const ct=getActiveTreeCt(),sel=ct?._sel||{};
+  if(ct){const sp=ct.pillars.find(p=>p.id===sel.pillarId);
   if(sp){const pc=center(sp.id);document.querySelectorAll('.ctv-node-sub').forEach(n=>line(pc,center(n.dataset.sub)));
     const ss=sp.subpillars.find(s=>s.id===sel.subId);
     if(ss){const sc=center(ss.id);document.querySelectorAll('.ctv-node-angle').forEach(n=>line(sc,center(n.dataset.angle)));
       const sa=ss.angles.find(a=>a.id===sel.angleId);
       if(sa){const ac=center(sa.id);document.querySelectorAll('.ctv-node-idea').forEach(n=>line(ac,center(n.dataset.idea)))}}}
-  svg.innerHTML=segs.join('');
+  }svg.innerHTML=segs.join('');
 }
 function initTreeCanvas(){
   const tree=document.getElementById('ctvTree');
   const levels=document.getElementById('ctvLevels');
   if(!tree||!levels)return;
-  const ct=userData?.contentTree;
+  const ct=getActiveTreeCt();
   if(!ct)return;
   if(!ct._positions)ct._positions={};
   const levR=levels.getBoundingClientRect();
