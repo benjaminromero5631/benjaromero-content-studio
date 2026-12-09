@@ -520,7 +520,7 @@ function showIdeaPanel(idea,angle,sub,pillar,ct){
   document.body.appendChild(pnl);
   document.getElementById('cipClose')?.addEventListener('click',()=>{delete ct._sel.ideaId;save();renderView()});
   document.getElementById('cip-state')?.addEventListener('click',()=>{if(!cloudCanEdit){requestEdit();return}const s=['pendiente','grabada','publicada'];idea.status=s[(s.indexOf(idea.status||'pendiente')+1)%3];save();renderView()});
-  document.getElementById('cip-hooks')?.addEventListener('click',()=>{if(!cloudCanEdit){requestEdit();return}const hookInput=document.getElementById('cip-hook');const hookText=(hookInput?.value||'').trim()||idea.text;const dup=userData.hooks.some(h=>h.treeIdeaId===idea.id&&(h.hook||'').trim()===hookText);if(dup){notify('Este hook ya fue enviado desde esta idea.');return;}userData.hooks.unshift({id:`ctidea-${Date.now()}`,pillar:CT_PILLAR_MAP[pillar.id]||'business',format:'',hook:hookText,angle:`Ángulo: ${angle.name} · ${sub.name} · ${pillar.name}`,framework:'Árbol de contenido',source:'instagram',treeIdeaId:idea.id,status:'new',createdAt:new Date().toISOString()});idea.sentToHooks=true;if(hookInput)hookInput.value='';save();renderView();notify('Hook enviado ✓')});
+  document.getElementById('cip-hooks')?.addEventListener('click',()=>{if(!cloudCanEdit){requestEdit();return}const hookInput=document.getElementById('cip-hook');const hookText=(hookInput?.value||'').trim();if(!hookText){notify('Escribe el hook antes de enviar.');hookInput?.focus();return;}const dup=userData.hooks.some(h=>h.treeIdeaId===idea.id&&(h.hook||'').trim()===hookText);if(dup){notify('Este hook ya fue enviado desde esta idea.');return;}userData.hooks.unshift({id:`ctidea-${Date.now()}`,pillar:CT_PILLAR_MAP[pillar.id]||'business',format:'',hook:hookText,angle:`Ángulo: ${angle.name} · ${sub.name} · ${pillar.name}`,framework:'Árbol de contenido',source:'instagram',treeIdeaId:idea.id,status:'new',createdAt:new Date().toISOString()});idea.sentToHooks=true;if(hookInput)hookInput.value='';save();renderView();notify('Hook enviado ✓')});
   document.getElementById('cip-up')?.addEventListener('click',()=>{if(!cloudCanEdit){requestEdit();return}const arr=angle.ideas,idx=arr.findIndex(i=>i.id===idea.id);if(idx>0){[arr[idx],arr[idx-1]]=[arr[idx-1],arr[idx]];save();renderView()}});
   document.getElementById('cip-dn')?.addEventListener('click',()=>{if(!cloudCanEdit){requestEdit();return}const arr=angle.ideas,idx=arr.findIndex(i=>i.id===idea.id);if(idx<arr.length-1){[arr[idx],arr[idx+1]]=[arr[idx+1],arr[idx]];save();renderView()}});
   document.getElementById('cip-del')?.addEventListener('click',()=>{if(!cloudCanEdit){requestEdit();return}const idx=angle.ideas.findIndex(i=>i.id===idea.id);ctUndoStack.push({type:'idea',item:angle.ideas[idx],parent:angle,idx});angle.ideas.splice(idx,1);ct._sel={pillarId:ct._sel?.pillarId,subId:ct._sel?.subId,angleId:ct._sel?.angleId};save();renderView()});
@@ -529,17 +529,18 @@ function showIdeaPanel(idea,angle,sub,pillar,ct){
     if(!cloudCanEdit){requestEdit();return}
     const hook=document.getElementById('cip-hook')?.value.trim()||'';
     const notes=document.getElementById('cip-notes')?.value.trim()||'';
+    if(!hook){notify('Escribe el hook antes de enviar.');document.getElementById('cip-hook')?.focus();return;}
     idea.notes=notes;
     if(ct._isTiktok){
       if(!Array.isArray(userData.tiktokHooks))userData.tiktokHooks=[];
-      const hookText=hook||idea.text;
+      const hookText=hook;
       const dup=(userData.tiktokHooks||[]).some(h=>h.treeIdeaId===idea.id&&(h.hook||'').trim()===hookText);
       if(dup){notify('Este hook ya fue enviado desde esta idea.');return;}
       userData.tiktokHooks.unshift({id:`ctidea-tt-${Date.now()}`,pillar:CT_PILLAR_MAP[pillar.id]||'business',format:'',hook:hookText,angle:`Ángulo: ${angle.name} · ${sub.name} · ${pillar.name}`,framework:'Árbol TikTok',source:'tiktok',treeIdeaId:idea.id,status:'new',createdAt:new Date().toISOString()});
       idea.sentToHooks=true;const _hi1=document.getElementById('cip-hook');if(_hi1)_hi1.value='';save();renderView();notify('TikTok Post enviado ✓');
     } else if(ct._isLinkedin){
       if(linkedinData){
-        const hookText=hook||idea.text;
+        const hookText=hook;
         const dup=linkedinData.posts?.some(p=>(p.colaId===idea.id||p.treeIdeaId===idea.id)&&(p.text||'').trim()===hookText);
         if(dup){notify('Este hook ya fue enviado desde esta idea.');return;}
         linkedinData.posts.unshift({id:liNewId(),treeIdeaId:idea.id,text:hookText,tag:pillar.name||'',source:'linkedin-tree',inventado:false,status:'ideas',createdAt:new Date().toISOString(),publishedAt:null});
@@ -547,7 +548,7 @@ function showIdeaPanel(idea,angle,sub,pillar,ct){
       }
       idea.sentToHooks=true;const _hi2=document.getElementById('cip-hook');if(_hi2)_hi2.value='';save();renderView();notify('LinkedIn Post enviado ✓');
     } else {
-      const hookText=hook||idea.text;
+      const hookText=hook;
       const dup=userData.hooks.some(h=>h.treeIdeaId===idea.id&&(h.hook||'').trim()===hookText);
       if(dup){notify('Este hook ya fue enviado desde esta idea.');return;}
       userData.hooks.unshift({id:`ctidea-${Date.now()}`,pillar:CT_PILLAR_MAP[pillar.id]||'business',format:'',hook:hookText,angle:`Ángulo: ${angle.name} · ${sub.name} · ${pillar.name}`,framework:'Árbol de contenido',source:'instagram',treeIdeaId:idea.id,status:'new',createdAt:new Date().toISOString()});
