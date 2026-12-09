@@ -405,7 +405,7 @@ function showIdeaPanel(idea,angle,sub,pillar,ct){
   const actionBtns=isLi?'':`<span class="ctv-state-badge ctv-state-${sl}">${esc(sl)}</span><button id="cip-state">Cambiar estado</button>${idea.sentToHooks?'<span class="ct-hooks-badge">Ya en hooks</span>':`<button id="cip-hooks">→ Hooks</button>`}`;
   const notesLabel=isLi?'Notas / contexto':'Notas de guion';
   const notesPH=isLi?'Contexto, referencias, datos...':'Estructura, referencias, escenas...';
-  const mainBtn=isLi?`<button class="button button-lime" id="cip-li">${idea.linkedinSent?'in Actualizar en Cola LinkedIn':'in Agregar a Cola LinkedIn'}</button>`:`<button class="button button-lime" id="cip-guion">${idea.guionizando?'✎ Reenviar a Guionización':'✎ Enviar a Guionización'}</button>`;
+  const mainBtn=isLi?`<button class="button button-lime" id="cip-li">${idea.sentToHooks?'✓ Ya en Hooks':'→ Enviar a Hooks'}</button>`:`<button class="button button-lime" id="cip-guion">${idea.guionizando?'✎ Reenviar a Guionización':'✎ Enviar a Guionización'}</button>`;
   pnl.innerHTML=`<button class="ctv-idea-panel-close" id="cipClose">×</button><div class="ctv-idea-panel-title">${esc(idea.text)}</div><div class="ctv-idea-panel-actions">${actionBtns}<button id="cip-up">↑</button><button id="cip-dn">↓</button><button id="cip-del">× Borrar</button></div><hr class="ctv-idea-panel-hr"><label class="ctv-guion-mlabel">Hook<input id="cip-hook" class="ctv-guion-minput" type="text" placeholder="El hook de este video..." value="${esc(idea.hook||'')}"></label><label class="ctv-guion-mlabel">${notesLabel}<textarea id="cip-notes" class="ctv-guion-mtextarea" rows="5" placeholder="${notesPH}">${esc(idea.notes||'')}</textarea></label>${mainBtn}`;
   document.body.appendChild(pnl);
   document.getElementById('cipClose')?.addEventListener('click',()=>{delete ct._sel.ideaId;save();renderView()});
@@ -417,14 +417,13 @@ function showIdeaPanel(idea,angle,sub,pillar,ct){
   document.getElementById('cip-guion')?.addEventListener('click',()=>{if(!cloudCanEdit){requestEdit();return}const hook=document.getElementById('cip-hook')?.value.trim()||'';const notes=document.getElementById('cip-notes')?.value.trim()||'';idea.hook=hook;idea.notes=notes;idea.guionizando=true;userData.scripts.unshift({id:`Sct-${Date.now()}-${idea.id}`,title:idea.text,hook,body:notes,outline:'',cta:'',pillar:CT_PILLAR_MAP[pillar.id]||'business',format:'B-roll + voz en off',angle:`${angle.name} · ${sub.name} · ${pillar.name}`,productionStatus:'guionizando',fromContentTree:true,treeIdeaId:idea.id});save();renderView();notify('Enviado a Guionización ✓')});
   document.getElementById('cip-li')?.addEventListener('click',()=>{
     if(!cloudCanEdit){requestEdit();return}
+    if(idea.sentToHooks)return;
     const hook=document.getElementById('cip-hook')?.value.trim()||'';
     const notes=document.getElementById('cip-notes')?.value.trim()||'';
-    idea.hook=hook;idea.notes=notes;idea.linkedinSent=true;
-    if(!userData.colaLinkedIn)userData.colaLinkedIn=[];
-    const existing=userData.colaLinkedIn.find(x=>x.id===idea.id);
-    if(existing){existing.hook=hook;existing.notes=notes;existing.status='pendiente'}
-    else userData.colaLinkedIn.unshift({id:idea.id,text:idea.text,hook,notes,pillar:pillar.name||pillar.id,angle:angle.name,sub:sub.name,status:'pendiente',addedAt:new Date().toISOString()});
-    save();renderView();notify('Agregado a Cola LinkedIn ✓');
+    idea.hook=hook;idea.notes=notes;idea.sentToHooks=true;
+    userData.hooks.unshift({id:`ctidea-${Date.now()}`,pillar:CT_PILLAR_MAP[pillar.id]||'business',format:'B-roll + voz en off',hook:idea.text,angle:`Ángulo: ${angle.name} · ${sub.name} · ${pillar.name}`,framework:'Árbol de contenido',status:'new',createdAt:new Date().toISOString()});
+    delete ct._sel.ideaId;
+    save();renderView();notify('Idea enviada a Hooks ✓');
   });
 }
 function showGuionizarPanel(idea,angle,sub,pillar){
