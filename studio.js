@@ -467,7 +467,16 @@ function contentTreeView(ctArg){
   const selSub=selPillar?.subpillars?.find(s=>s.id===sel.subId);
   const selAngle=selSub?.angles?.find(a=>a.id===sel.angleId);
   const selIdea=selAngle?.ideas?.find(i=>i.id===sel.ideaId);
-  function ideaFill(i){return{publicada:'full',grabada:'half'}[i.status||'pendiente']||'empty'}
+  function ideaFill(i){
+    const src=ct._isTiktok?'tiktok':ct._isLinkedin?'linkedin':'instagram';
+    const pool=ct._isTiktok?(userData.tiktokHooks||[]):ct._isLinkedin?(linkedinData?.posts||[]):userData.hooks;
+    const mine=pool.filter(h=>(h.treeIdeaId||h.colaId)===i.id);
+    if(!mine.length)return 'empty';
+    const statuses=mine.map(h=>h.status||h.productionStatus||'new');
+    const allPub=statuses.every(s=>s==='publicado'||s==='published');
+    const anyRecPub=statuses.some(s=>s==='grabado'||s==='recorded'||s==='publicado'||s==='published');
+    return allPub?'full':anyRecPub?'half':'empty';
+  }
   function aggFill(ideas){if(!ideas?.length)return 'empty';const pub=ideas.filter(i=>i.status==='publicada').length;return pub===ideas.length?'full':(pub>0||ideas.some(i=>i.status==='grabada'))?'half':'empty'}
   const ICONS={business:'◈',personal:'◉',performance:'◎',unclassified:'○'};
   function node(id,label,fill,sel,cls,icon,extra){return `<div class="ctv-node ${cls}" data-ctv-id="${esc(id)}" ${extra||''}><div class="ctv-circle ctv-fill-${fill}${sel?' ctv-selected':''}">${icon?`<span class="ctv-icon">${icon}</span>`:''}</div><div class="ctv-label">${esc(label)}</div></div>`}
@@ -496,41 +505,52 @@ function showIdeaPanel(idea,angle,sub,pillar,ct){
   const isLi=mode==='linkedin'||mode==='tiktok';
   const pnl=document.createElement('div');
   pnl.id='ctvIdeaPanel';pnl.className='ctv-idea-panel';
-  const actionBtns=isLi?'':`<span class="ctv-state-badge ctv-state-${sl}">${esc(sl)}</span><button id="cip-state">Cambiar estado</button>${idea.sentToHooks?'<span class="ct-hooks-badge">Ya en hooks</span>':`<button id="cip-hooks">→ Hooks</button>`}`;
+  const actionBtns=isLi?'':`<span class="ctv-state-badge ctv-state-${sl}">${esc(sl)}</span><button id="cip-state">Cambiar estado</button>`;
   const notesLabel=isLi?'Notas / contexto':'Notas de guion';
   const notesPH=isLi?'Contexto, referencias, datos...':'Estructura, referencias, escenas...';
-  const liLabel=ct._isTiktok?(idea.sentToHooks?'✓ Ya en TikTok Post':'→ Enviar a TikTok Post'):ct._isLinkedin?(idea.sentToHooks?'✓ Ya en LinkedIn Post':'→ Enviar a LinkedIn Post'):(idea.sentToHooks?'✓ Ya en Hooks':'→ Enviar a Hooks');
+  // Collect hooks already sent from this idea
+  const _sentPool=ct._isTiktok?(userData.tiktokHooks||[]):ct._isLinkedin?(linkedinData?.posts||[]):userData.hooks;
+  const _sentHooks=_sentPool.filter(h=>(h.treeIdeaId||h.colaId)===idea.id);
+  const _sentCount=_sentHooks.length;
+  const liLabel=ct._isTiktok?(_sentCount?'+ Agregar otro TikTok Post':'→ Enviar a TikTok Post'):ct._isLinkedin?(_sentCount?'+ Agregar otro LinkedIn Post':'→ Enviar a LinkedIn Post'):(_sentCount?'+ Agregar otro hook':'→ Enviar a Hooks');
+  const _sentListHtml=_sentHooks.length?`<div class="cip-sent-list"><b class="cip-sent-title">Hooks enviados (${_sentCount})</b>${_sentHooks.map(h=>{const st=h.status||h.productionStatus||'nuevo';const txt=h.text||h.hook||'';return`<div class="cip-sent-item"><span class="cip-sent-status cip-sent-status-${esc(st)}">${esc(st)}</span><span class="cip-sent-text">${esc(txt)}</span></div>`}).join('')}</div>`:''
   const mainBtn=isLi?`<button class="button button-lime" id="cip-li">${liLabel}</button>`:`<button class="button button-lime" id="cip-guion">${idea.guionizando?'✎ Reenviar a Guionización':'✎ Enviar a Guionización'}</button>`;
-  pnl.innerHTML=`<button class="ctv-idea-panel-close" id="cipClose">×</button><div class="ctv-idea-panel-title">${esc(idea.text)}</div><div class="ctv-idea-panel-actions">${actionBtns}<button id="cip-up">↑</button><button id="cip-dn">↓</button><button id="cip-del">× Borrar</button></div><hr class="ctv-idea-panel-hr"><label class="ctv-guion-mlabel">Hook<input id="cip-hook" class="ctv-guion-minput" type="text" placeholder="El hook de este video..." value="${esc(idea.hook||'')}"></label><label class="ctv-guion-mlabel">${notesLabel}<textarea id="cip-notes" class="ctv-guion-mtextarea" rows="5" placeholder="${notesPH}">${esc(idea.notes||'')}</textarea></label>${mainBtn}`;
+  pnl.innerHTML=`<button class="ctv-idea-panel-close" id="cipClose">×</button><div class="ctv-idea-panel-title">${esc(idea.text)}</div><div class="ctv-idea-panel-actions">${actionBtns}<button id="cip-up">↑</button><button id="cip-dn">↓</button><button id="cip-del">× Borrar</button></div><hr class="ctv-idea-panel-hr"><label class="ctv-guion-mlabel">Hook<input id="cip-hook" class="ctv-guion-minput" type="text" placeholder="El hook de este video..." value="${esc(idea.hook||'')}"></label><label class="ctv-guion-mlabel">${notesLabel}<textarea id="cip-notes" class="ctv-guion-mtextarea" rows="5" placeholder="${notesPH}">${esc(idea.notes||'')}</textarea></label>${mainBtn}${_sentListHtml}`;
   document.body.appendChild(pnl);
   document.getElementById('cipClose')?.addEventListener('click',()=>{delete ct._sel.ideaId;save();renderView()});
   document.getElementById('cip-state')?.addEventListener('click',()=>{if(!cloudCanEdit){requestEdit();return}const s=['pendiente','grabada','publicada'];idea.status=s[(s.indexOf(idea.status||'pendiente')+1)%3];save();renderView()});
-  document.getElementById('cip-hooks')?.addEventListener('click',()=>{if(!cloudCanEdit){requestEdit();return}if(idea.sentToHooks)return;userData.hooks.unshift({id:`ctidea-${Date.now()}`,pillar:CT_PILLAR_MAP[pillar.id]||'business',format:'',hook:idea.text,angle:`Ángulo: ${angle.name} · ${sub.name} · ${pillar.name}`,framework:'Árbol de contenido',source:'instagram',treeIdeaId:idea.id,status:'new',createdAt:new Date().toISOString()});idea.sentToHooks=true;delete ct._sel.ideaId;save();renderView();notify('Idea enviada a Hooks.')});
+  document.getElementById('cip-hooks')?.addEventListener('click',()=>{if(!cloudCanEdit){requestEdit();return}const hookText=document.getElementById('cip-hook')?.value.trim()||idea.text;const dup=userData.hooks.some(h=>h.treeIdeaId===idea.id&&(h.hook||'').trim()===hookText);if(dup){notify('Este hook ya fue enviado desde esta idea.');return;}userData.hooks.unshift({id:`ctidea-${Date.now()}`,pillar:CT_PILLAR_MAP[pillar.id]||'business',format:'',hook:hookText,angle:`Ángulo: ${angle.name} · ${sub.name} · ${pillar.name}`,framework:'Árbol de contenido',source:'instagram',treeIdeaId:idea.id,status:'new',createdAt:new Date().toISOString()});idea.sentToHooks=true;delete ct._sel.ideaId;save();renderView();notify('Idea enviada a Hooks.')});
   document.getElementById('cip-up')?.addEventListener('click',()=>{if(!cloudCanEdit){requestEdit();return}const arr=angle.ideas,idx=arr.findIndex(i=>i.id===idea.id);if(idx>0){[arr[idx],arr[idx-1]]=[arr[idx-1],arr[idx]];save();renderView()}});
   document.getElementById('cip-dn')?.addEventListener('click',()=>{if(!cloudCanEdit){requestEdit();return}const arr=angle.ideas,idx=arr.findIndex(i=>i.id===idea.id);if(idx<arr.length-1){[arr[idx],arr[idx+1]]=[arr[idx+1],arr[idx]];save();renderView()}});
   document.getElementById('cip-del')?.addEventListener('click',()=>{if(!cloudCanEdit){requestEdit();return}const idx=angle.ideas.findIndex(i=>i.id===idea.id);ctUndoStack.push({type:'idea',item:angle.ideas[idx],parent:angle,idx});angle.ideas.splice(idx,1);ct._sel={pillarId:ct._sel?.pillarId,subId:ct._sel?.subId,angleId:ct._sel?.angleId};save();renderView()});
   document.getElementById('cip-guion')?.addEventListener('click',()=>{if(!cloudCanEdit){requestEdit();return}const hook=document.getElementById('cip-hook')?.value.trim()||'';const notes=document.getElementById('cip-notes')?.value.trim()||'';idea.hook=hook;idea.notes=notes;idea.guionizando=true;userData.scripts.unshift({id:`Sct-${Date.now()}-${idea.id}`,title:idea.text,hook,body:notes,outline:'',cta:'',pillar:CT_PILLAR_MAP[pillar.id]||'business',format:'B-roll + voz en off',angle:`${angle.name} · ${sub.name} · ${pillar.name}`,productionStatus:'guionizando',fromContentTree:true,treeIdeaId:idea.id});save();renderView();notify('Enviado a Guionización ✓')});
   document.getElementById('cip-li')?.addEventListener('click',()=>{
     if(!cloudCanEdit){requestEdit();return}
-    if(idea.sentToHooks)return;
     const hook=document.getElementById('cip-hook')?.value.trim()||'';
     const notes=document.getElementById('cip-notes')?.value.trim()||'';
-    idea.hook=hook;idea.notes=notes;idea.sentToHooks=true;
+    idea.notes=notes;
     if(ct._isTiktok){
       if(!Array.isArray(userData.tiktokHooks))userData.tiktokHooks=[];
-      userData.tiktokHooks.unshift({id:`ctidea-tt-${Date.now()}`,pillar:CT_PILLAR_MAP[pillar.id]||'business',format:'',hook:idea.text,angle:`Ángulo: ${angle.name} · ${sub.name} · ${pillar.name}`,framework:'Árbol TikTok',source:'tiktok',treeIdeaId:idea.id,status:'new',createdAt:new Date().toISOString()});
-      delete ct._sel.ideaId;save();renderView();notify('Idea enviada a TikTok Post ✓');
+      const hookText=hook||idea.text;
+      const dup=(userData.tiktokHooks||[]).some(h=>h.treeIdeaId===idea.id&&(h.hook||'').trim()===hookText);
+      if(dup){notify('Este hook ya fue enviado desde esta idea.');return;}
+      userData.tiktokHooks.unshift({id:`ctidea-tt-${Date.now()}`,pillar:CT_PILLAR_MAP[pillar.id]||'business',format:'',hook:hookText,angle:`Ángulo: ${angle.name} · ${sub.name} · ${pillar.name}`,framework:'Árbol TikTok',source:'tiktok',treeIdeaId:idea.id,status:'new',createdAt:new Date().toISOString()});
+      idea.sentToHooks=true;delete ct._sel.ideaId;save();renderView();notify('Idea enviada a TikTok Post ✓');
     } else if(ct._isLinkedin){
       if(linkedinData){
-        const existingColaId=linkedinData.posts?.some(p=>p.colaId===idea.id||p.treeIdeaId===idea.id);
-        if(!existingColaId){linkedinData.posts.unshift({id:liNewId(),treeIdeaId:idea.id,text:hook||idea.text,tag:pillar.name||'',source:'linkedin-tree',inventado:false,status:'ideas',createdAt:new Date().toISOString(),publishedAt:null});}
+        const hookText=hook||idea.text;
+        const dup=linkedinData.posts?.some(p=>(p.colaId===idea.id||p.treeIdeaId===idea.id)&&(p.text||'').trim()===hookText);
+        if(dup){notify('Este hook ya fue enviado desde esta idea.');return;}
+        linkedinData.posts.unshift({id:liNewId(),treeIdeaId:idea.id,text:hookText,tag:pillar.name||'',source:'linkedin-tree',inventado:false,status:'ideas',createdAt:new Date().toISOString(),publishedAt:null});
         saveLinkedIn();
       }
-      delete ct._sel.ideaId;save();renderView();notify('Idea enviada a LinkedIn Post ✓');
+      idea.sentToHooks=true;delete ct._sel.ideaId;save();renderView();notify('Idea enviada a LinkedIn Post ✓');
     } else {
-      const src='instagram';
-      userData.hooks.unshift({id:`ctidea-${Date.now()}`,pillar:CT_PILLAR_MAP[pillar.id]||'business',format:'',hook:idea.text,angle:`Ángulo: ${angle.name} · ${sub.name} · ${pillar.name}`,framework:'Árbol de contenido',source:src,treeIdeaId:idea.id,status:'new',createdAt:new Date().toISOString()});
-      delete ct._sel.ideaId;save();renderView();notify('Idea enviada a Hooks ✓');
+      const hookText=hook||idea.text;
+      const dup=userData.hooks.some(h=>h.treeIdeaId===idea.id&&(h.hook||'').trim()===hookText);
+      if(dup){notify('Este hook ya fue enviado desde esta idea.');return;}
+      userData.hooks.unshift({id:`ctidea-${Date.now()}`,pillar:CT_PILLAR_MAP[pillar.id]||'business',format:'',hook:hookText,angle:`Ángulo: ${angle.name} · ${sub.name} · ${pillar.name}`,framework:'Árbol de contenido',source:'instagram',treeIdeaId:idea.id,status:'new',createdAt:new Date().toISOString()});
+      idea.sentToHooks=true;delete ct._sel.ideaId;save();renderView();notify('Idea enviada a Hooks ✓');
     }
   });
 }
