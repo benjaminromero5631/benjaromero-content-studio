@@ -519,6 +519,22 @@
 .li-post-body{padding:12px;border-top:1px solid var(--line);background:#191a16}
 .li-post-body .li-inv-badge{margin-bottom:10px}
 .li-post-body .li-post-actions{margin-top:10px}
+.li-post-header{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 14px 8px;border-bottom:1px solid var(--line)}
+.li-post-title{flex:1;min-width:0;font-size:12px;font-weight:600;color:#d8d7cb;line-height:1.4}
+.li-post .li-post-text{padding:12px 14px;margin:0;border-bottom:1px solid var(--line)}
+.li-post .li-post-actions{display:flex;align-items:center;gap:10px;padding:10px 14px;flex-wrap:wrap}
+.li-copy-main{background:var(--lime,#b4f548);color:#000;border:none;padding:8px 20px;border-radius:2px;font-size:12px;font-weight:700;cursor:pointer;letter-spacing:.3px;transition:opacity .15s}
+.li-copy-main:hover{opacity:.85}
+.li-copy-main:disabled{opacity:.6;cursor:default}
+.li-secondary-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-left:auto}
+.li-secondary-actions .text-button{color:#666;font-size:10px;padding:4px 7px;border:1px solid transparent;background:none;cursor:pointer}
+.li-secondary-actions .text-button:hover{color:#aaa;border-color:#3a3b34}
+.li-secondary-actions .li-delete{color:#554;font-size:10px}
+.li-secondary-actions .li-delete:hover{color:#f97316}
+.li-no-body{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.li-no-body-badge{font-size:10px;color:#f59e0b;border:1px solid #78350f;padding:3px 8px;border-radius:99px}
+.li-write-body{background:none;border:1px solid #3a3b34;color:#aaa;font-size:10px;padding:5px 12px;border-radius:2px;cursor:pointer}
+.li-write-body:hover{color:var(--lime);border-color:var(--lime)}
 
 /* Guionizando idea node */
 .ctv-node-guionizando .ctv-circle{border-color:#3b82f6!important;box-shadow:0 0 0 2px #1e3a5f}
