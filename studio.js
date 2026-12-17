@@ -893,38 +893,53 @@ async function fetchLinkedIn(){
     linkedinEtag=rawEtag.replace(/^W\//,'');
     const data=await r.json();
     initLinkedin(data);
-    if(activeView==='linkedin'||activeView==='metrics')renderView();
+    if(!linkedinResolvingConflict&&(activeView==='linkedin'||activeView==='metrics'))renderView();
   }catch(e){console.error('LinkedIn fetch:',e)}
 }
 
+let linkedinResolvingConflict=false;
 function saveLinkedIn(){
-  if(!cloudCanEdit||!linkedinData)return;
-  if(linkedinSaving){linkedinSaveQueued=true;return}
+  if(!cloudCanEdit||!linkedinData)return Promise.resolve();
+  if(linkedinSaving){linkedinSaveQueued=true;return Promise.resolve()}
   linkedinSaving=true;
   const snap=JSON.stringify(linkedinData);
   const h={'Content-Type':'application/json'};
   if(linkedinEtag)h['If-Match']=linkedinEtag;
-  fetch('/api/linkedin-data',{method:'PUT',headers:h,body:snap,cache:'no-store'})
+  return fetch('/api/linkedin-data',{method:'PUT',headers:h,body:snap,cache:'no-store'})
     .then(async r=>{
       if(r.status===409){
         notify('Conflicto detectado, aplicando cambios…');
         linkedinSaving=false;
+        // Capturar el estado ACTUAL en memoria (incluye todos los cambios desde que se tomó snap)
+        const statusRank=s=>s==='publicado'?3:s==='descartado'?2:1;
+        const currentPosts=(linkedinData.posts||[]).map(p=>({...p}));
         const localSnap=JSON.parse(snap);
+        linkedinResolvingConflict=true;
         await fetchLinkedIn();
+        linkedinResolvingConflict=false;
         if(linkedinData){
-          linkedinData.posts=localSnap.posts;
+          // Merge inteligente: por cada post, conservar el estado más terminal
+          const remoteById=new Map((linkedinData.posts||[]).map(p=>[p.id,p]));
+          const merged=currentPosts.map(cp=>{
+            const rp=remoteById.get(cp.id);
+            if(!rp)return cp;
+            return statusRank(rp.status)>statusRank(cp.status)?rp:cp;
+          });
+          // Agregar posts remotos que no existen localmente (ej: de otro dispositivo)
+          for(const rp of(linkedinData.posts||[]))
+            if(!currentPosts.some(cp=>cp.id===rp.id))merged.push(rp);
+          linkedinData.posts=merged;
           linkedinData.pendingFromVideos=localSnap.pendingFromVideos;
           linkedinData.analysis=localSnap.analysis;
           if(localSnap._initialVersion)linkedinData._initialVersion=localSnap._initialVersion;
         }
-        saveLinkedIn();
-        return;
+        return saveLinkedIn();
       }
       if(!r.ok){const d=await r.json().catch(()=>({}));throw new Error(d.error||`Error ${r.status} al guardar LinkedIn.`)}
       const d=await r.json();
       linkedinEtag=`"${d.etag||''}"`;
     })
-    .catch(e=>notify(e.message||'No se pudo guardar LinkedIn.'))
+    .catch(e=>{notify(e.message||'No se pudo guardar LinkedIn.');throw e})
     .finally(()=>{linkedinSaving=false;if(linkedinSaveQueued){linkedinSaveQueued=false;saveLinkedIn()}})
 }
 
@@ -1106,8 +1121,8 @@ function wireLinkedIn(){
   const copyPost=id=>{const p=linkedinData?.posts?.find(x=>x.id===id);if(!p)return;if(p.inventado&&!confirm('⚠ Este post está marcado como INVENTADO. ¿Confirmás que lo revisaste?'))return;const txt=p.text;const btn=document.querySelector(`.li-copy-main[data-li-id="${CSS.escape(id)}"]`);const done=()=>{if(btn){const prev=btn.textContent;btn.textContent='Copiado ✓';btn.disabled=true;setTimeout(()=>{btn.textContent=prev;btn.disabled=false},2000)}else notify('Texto copiado.')};navigator.clipboard?.writeText(txt).then(done).catch(()=>{const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();done()})};
   $$('.li-copy').forEach(b=>b.onclick=(e)=>{e.stopPropagation();copyPost(b.dataset.liId)});
   $$('.li-write-body').forEach(b=>b.onclick=()=>{const p=linkedinData?.posts?.find(x=>x.id===b.dataset.liId);if(!p)return;const wrap=b.closest('.li-no-body');const ta=document.createElement('textarea');ta.className='li-edit-area';ta.value=p.text;ta.rows=10;ta.placeholder='Escribe el cuerpo del post aquí…';wrap?.replaceWith(ta);ta.focus();ta.addEventListener('blur',()=>{p.text=ta.value;const np=document.createElement('pre');np.className='li-post-text';np.dataset.liId=p.id;np.textContent=p.text;ta.replaceWith(np);saveLinkedIn();notify('Post guardado.')})});
-  $$('.li-move').forEach(b=>b.onclick=()=>{const p=linkedinData?.posts?.find(x=>x.id===b.dataset.liId);if(!p)return;p.status=b.dataset.status;saveLinkedIn();renderView()});
-  $$('.li-publish').forEach(b=>b.onclick=()=>{const p=linkedinData?.posts?.find(x=>x.id===b.dataset.liId);if(!p)return;if(p.inventado&&!confirm('⚠ Este post está marcado como INVENTADO. ¿Confirmás que lo revisaste?'))return;p.status='publicado';p.publishedAt=new Date().toISOString();if(p.treeIdeaId&&userData.linkedinTree)updateTreeIdeaStatus(userData.linkedinTree,p.treeIdeaId,'publicada');saveLinkedIn();save();renderView();notify('Post marcado como publicado.')});
+  $$('.li-move').forEach(b=>b.onclick=async()=>{const p=linkedinData?.posts?.find(x=>x.id===b.dataset.liId);if(!p)return;const prev=p.status;p.status=b.dataset.status;b.disabled=true;try{await saveLinkedIn();renderView()}catch(_){p.status=prev;b.disabled=false;notify('No se pudo guardar. Intenta de nuevo.')}});
+  $$('.li-publish').forEach(b=>b.onclick=async()=>{const p=linkedinData?.posts?.find(x=>x.id===b.dataset.liId);if(!p)return;if(p.inventado&&!confirm('⚠ Este post está marcado como INVENTADO. ¿Confirmás que lo revisaste?'))return;const prev=p.status,prevAt=p.publishedAt;p.status='publicado';p.publishedAt=new Date().toISOString();if(p.treeIdeaId&&userData.linkedinTree)updateTreeIdeaStatus(userData.linkedinTree,p.treeIdeaId,'publicada');b.disabled=true;try{await saveLinkedIn();save();renderView();notify('Post marcado como publicado.')}catch(_){p.status=prev;p.publishedAt=prevAt;b.disabled=false;notify('Error al guardar. El post sigue sin publicar.')}});
   $$('.li-edit').forEach(b=>b.onclick=()=>{const p=linkedinData?.posts?.find(x=>x.id===b.dataset.liId);if(!p)return;const pre=document.querySelector(`.li-post-text[data-li-id="${CSS.escape(p.id)}"]`);if(!pre)return;const ta=document.createElement('textarea');ta.className='li-edit-area';ta.value=p.text;ta.rows=10;pre.replaceWith(ta);ta.focus();ta.addEventListener('blur',()=>{p.text=ta.value;const np=document.createElement('pre');np.className='li-post-text';np.dataset.liId=p.id;np.textContent=p.text;ta.replaceWith(np);saveLinkedIn();notify('Post guardado.')})});
   $$('.li-delete').forEach(b=>b.onclick=()=>{if(!confirm('¿Eliminar este post?'))return;linkedinData.posts=linkedinData.posts.filter(x=>x.id!==b.dataset.liId);saveLinkedIn();renderView()});
   $('#liAddPost')?.addEventListener('click',()=>{const text=prompt('Texto del nuevo post:');if(!text?.trim())return;const tag=prompt('Etiqueta (IA / Negocios / Proceso):','');linkedinData.posts.unshift({id:liNewId(),text:text.trim(),tag:tag||'',summary:'',source:'exclusivo',inventado:false,status:'ideas',createdAt:new Date().toISOString(),publishedAt:null});saveLinkedIn();renderView();notify('Post agregado.')});
